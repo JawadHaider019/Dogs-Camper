@@ -1,0 +1,675 @@
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-xs: 30rem;
+}
+
+@layer base {
+  :root {
+    --color-dark-olive: #384808;
+    --color-deep-olive: #172002;
+    --color-olive: #889028;
+    --color-text: #585828;
+    --color-gold: #A09048;
+    --color-white: #FFFFFF;
+    --color-cream: #F4F2E6;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    background-color: #FFFFFF;
+    color: #384808;
+    letter-spacing: -0.01em;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #585828;
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    position: relative;
+  }
+
+  /* Keep iOS from re-flowing type when the device is turned. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* No grey flash box on tap; focus-visible already carries that state. */
+  a,
+  button,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* German compounds — Wohnmobilvermietung, Verfuegbarkeitskalender — run
+     longer than a 320px line, so display type may break instead of pushing
+     the layout sideways. Desktop lines are wider than any single word, so
+     nothing changes there. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 420px) {
+    h1,
+    h2,
+    h3 {
+      hyphens: auto;
+    }
+  }
+
+  /* Safari zooms the page when a focused field is under 16px, and every
+     control here is `text-sm`. Lifted to 16px on phones only; desktop
+     sizing is untouched. */
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  .font-spartan {
+    font-family: var(--font-league-spartan), system-ui, sans-serif !important;
+    letter-spacing: -0.02em;
+  }
+
+  /* Poster face: hero statement only, never body copy */
+  .font-display {
+    font-family: var(--font-anton), 'Arial Narrow', Impact, system-ui, sans-serif !important;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: -0.015em;
+  }
+
+  .font-body {
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #A09048;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Lenis smooth scroll — only active while the SmoothScroll component runs */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+@keyframes heroEnter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, var(--enter-y, 20px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-enter {
+  animation: heroEnter var(--enter-dur, 0.8s) cubic-bezier(0, 0, 0.58, 1) var(--enter-delay, 0s) both;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-dur, 34s) linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes ctaPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(160, 144, 72, 0.45), 0 16px 36px -10px rgba(56, 72, 8, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(160, 144, 72, 0), 0 16px 36px -10px rgba(56, 72, 8, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(160, 144, 72, 0), 0 16px 36px -10px rgba(56, 72, 8, 0.35);
+  }
+}
+
+.animate-cta-pulse {
+  animation: ctaPulse 2.6s ease-out infinite;
+}
+
+/* Signature CVB Primary Action Pill */
+.tech-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  padding: 0 7px 0 24px;
+  border-radius: 999px;
+  background: #384808;
+  color: #FFFFFF;
+  font-family: var(--font-league-spartan), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 10px 25px -6px rgba(56, 72, 8, 0.35);
+}
+
+.tech-cta-primary:hover {
+  transform: translateY(-2px);
+  background: #2D3A06;
+  box-shadow: 0 14px 35px -8px rgba(56, 72, 8, 0.45);
+}
+
+.tech-cta-primary .tech-ci {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #A09048;
+  color: #FFFFFF;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease;
+}
+
+.tech-cta-primary:hover .tech-ci {
+  transform: rotate(-45deg);
+  background: #889028;
+}
+
+/* Secondary Ghost Pill Button */
+.tech-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1.5px solid #A09048;
+  color: #384808;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tech-cta-ghost:hover {
+  background: #F4F2E6;
+  border-color: #384808;
+  color: #384808;
+  transform: translateY(-2px);
+}
+
+/* Hero Ghost Variant over Video */
+.tech-cta-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: rgba(23, 32, 2, 0.48);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(160, 144, 72, 0.65);
+  color: #FFFFFF;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tech-cta-hero-ghost:hover {
+  background: rgba(56, 72, 8, 0.85);
+  border-color: #A09048;
+  transform: translateY(-2px);
+}
+
+/* Bento & Card Utilities */
+.tech-card-cream {
+  background: #F4F2E6;
+  border: 1px solid rgba(160, 144, 72, 0.3);
+  border-radius: 28px;
+}
+
+.tech-card-white {
+  background: #FFFFFF;
+  border: 1px solid rgba(160, 144, 72, 0.25);
+  border-radius: 28px;
+  box-shadow: 0 12px 35px -15px rgba(56, 72, 8, 0.08);
+}
+
+.tech-card-dark {
+  background: #384808;
+  color: #FFFFFF;
+  border: 1px solid #A09048;
+  border-radius: 28px;
+}
+
+/* Pill badge */
+.tech-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #F4F2E6;
+  border: 1px solid rgba(160, 144, 72, 0.45);
+  font-family: var(--font-league-spartan), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #384808;
+}
+
+.tech-tagn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #889028;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ============================================================
+   CINEMATIC LAYER
+   Shared motion vocabulary lifted from the hero: film-grain depth,
+   slow gold sweeps, curtain wipes and the wide camper-window arc.
+   ============================================================ */
+
+:root {
+  /* The hero's scrub easing — every cinematic move uses it */
+  --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+  --arc-h: 56px;
+}
+
+@media (min-width: 1024px) {
+  :root { --arc-h: 88px; }
+}
+
+/* --- The arc: a camper window's curve, drawn wide.
+       A shallow ellipse, so a full-bleed panel lifts at the middle
+       instead of coming to a point. --- */
+.arc-top {
+  border-top-left-radius: 50% var(--arc-h);
+  border-top-right-radius: 50% var(--arc-h);
+}
+
+.arc-bottom {
+  border-bottom-left-radius: 50% var(--arc-h);
+  border-bottom-right-radius: 50% var(--arc-h);
+}
+
+/* --- Window frame: the rounded-rect opening used on media and markers --- */
+.window-frame {
+  border-radius: 28px;
+  overflow: hidden;
+}
+
+/* --- Gold hairline that draws across the top of a media frame --- */
+.gold-bar {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #A09048, #889028 60%, rgba(160, 144, 72, 0.15));
+}
+
+/* --- Film grain: ties flat cream panels to the graded hero video --- */
+.cine-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.cine-grain-light::after {
+  mix-blend-mode: screen;
+  opacity: 0.06;
+}
+
+/* --- Slow gold sweep across dark panels --- */
+@keyframes cineSweep {
+  0%   { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(220%, 0, 0); }
+}
+
+.cine-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cine-sweep::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: 0;
+  width: 42%;
+  height: 180%;
+  transform: rotate(14deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(160, 144, 72, 0.14),
+    transparent
+  );
+  animation: cineSweep 9s var(--ease-cine) infinite;
+}
+
+/* --- Hairline that draws itself under a heading --- */
+@keyframes cineRule {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+.cine-rule {
+  height: 2px;
+  transform-origin: left;
+  background: linear-gradient(90deg, #384808, #889028 45%, rgba(160, 144, 72, 0));
+}
+
+/* --- Marquee, second lane running the other way --- */
+@keyframes marqueeReverse {
+  0%   { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marqueeReverse var(--marquee-dur-reverse, 42s) linear infinite;
+}
+
+.animate-marquee-reverse:hover {
+  animation-play-state: paused;
+}
+
+/* --- Soft edges so marquees bleed out instead of cutting off --- */
+.cine-edge-fade {
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+/* --- Media stage: the hero's vignette, reusable --- */
+.cine-vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at center,
+    rgba(23, 32, 2, 0.1) 0%,
+    rgba(23, 32, 2, 0.52) 100%
+  );
+}
+
+/* --- Gold focus ring that pulses once when a step becomes active --- */
+@keyframes cineLight {
+  0%   { box-shadow: 0 0 0 0 rgba(160, 144, 72, 0.5); }
+  100% { box-shadow: 0 0 0 18px rgba(160, 144, 72, 0); }
+}
+
+.cine-light {
+  animation: cineLight 1.1s var(--ease-cine) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-sweep::before,
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .cine-light {
+    animation: none !important;
+  }
+  .animate-marquee,
+  .animate-marquee-reverse {
+    transform: none !important;
+  }
+}
+
+/* ============================================================
+   DEVICE LAYER
+   The desktop composition is the reference; everything here is a
+   per-device adjustment to it, not a second design. Three rules:
+
+     1. Breakpoints change scale and spacing, never the vocabulary —
+        the same gold, the same arcs, the same easing everywhere.
+     2. Where a move needs a cursor (sheen, magnetism, hover reveals),
+        touch gets the finished state instead of nothing.
+     3. Travel and duration shrink with the viewport: 52px of rise on a
+        640px-tall screen is a jump, on a 1080px screen it is a drift.
+   ============================================================ */
+
+/* --- Marquee: the keyframes travel -50% of the track, so a narrow
+       viewport crosses the same distance sooner. Duration shrinks with
+       it, keeping the apparent speed constant across devices. --- */
+:root {
+  --marquee-dur: 34s;
+  --marquee-dur-reverse: 42s;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --marquee-dur: 26s;
+    --marquee-dur-reverse: 32s;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --marquee-dur: 20s;
+    --marquee-dur-reverse: 24s;
+  }
+}
+
+/* --- Hover-only affordances. On a touch device there is no hover to
+       reveal them with, so they ship visible. --- */
+@media (hover: none) {
+  .reveal-on-hover {
+    opacity: 1 !important;
+  }
+}
+
+@media (hover: hover) {
+  .reveal-on-hover {
+    opacity: 0;
+  }
+
+  .group:hover .reveal-on-hover {
+    opacity: 1;
+  }
+}
+
+/* --- Tap targets. The pills are 50px tall on desktop, which already
+       clears the 44px minimum; on a phone they go full-width so the
+       label never truncates mid-word, and the icon keeps its circle. --- */
+@media (max-width: 479px) {
+  .tech-cta-primary,
+  .tech-cta-ghost,
+  .tech-cta-hero-ghost {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 13.5px;
+  }
+
+  .tech-cta-ghost,
+  .tech-cta-hero-ghost {
+    justify-content: center;
+  }
+}
+
+/* --- Film grain is a full-screen multiply pass: cheap on a desktop GPU,
+       a measurable cost on a mid-range phone while a scroll-linked
+       transform is already running. Dialled back, not dropped. --- */
+@media (max-width: 1023px) {
+  .cine-grain::after {
+    opacity: 0.022;
+  }
+
+  /* The gold sweep is a rotated, animating layer over a composited
+     image. One at a time is fine; three stacked on a phone is not. */
+  .cine-sweep::before {
+    animation-duration: 12s;
+    width: 55%;
+  }
+}
+
+/* --- Short viewport, landscape phone. The hero's type is laid out
+       between the top and bottom of the frame, and at ~380px tall the
+       headline, the caption and the desktop's top inset do not all fit.
+       Keyed to height as well as width, so a tall phone is untouched
+       and a short desktop window keeps the desktop composition. --- */
+@media (max-width: 1023px) and (max-height: 540px) and (orientation: landscape) {
+  .hero-type {
+    padding-top: 3.25rem;
+    padding-bottom: 1rem;
+  }
+
+  .hero-type h1 {
+    font-size: 2rem;
+    line-height: 0.96;
+  }
+
+  .hero-type p {
+    font-size: 9px;
+    max-width: 26rem;
+  }
+}
+
+/* ============================================================
+   FLEET SLIDE, SHORT VIEWPORTS
+   The track is pinned on every device, so a slide cannot be taller
+   than the viewport it is pinned inside — there is nowhere to scroll
+   to. Two cases do not fit the stacked phone layout on their own, and
+   both are keyed to height, so a tall phone keeps the roomy version
+   and desktop (>=1024px) is never touched.
+   ============================================================ */
+
+/* 1. Short portrait phone — an iPhone SE has ~460px for the card once
+      the heading and the rail are out. Everything stays on the card:
+      the type tightens, the description gives up a line, and the photo
+      band is already capped at 26svh. Nothing is removed. */
+@media (max-width: 1023px) and (max-height: 760px) and (orientation: portrait) {
+  .fleet-body {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .fleet-desc {
+    -webkit-line-clamp: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .fleet-list > li {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .fleet-list {
+    --tw-space-y-reverse: 0;
+  }
+
+  .fleet-list > li + li {
+    margin-top: 0.125rem;
+  }
+}
+
+/* 2. Landscape phone — ~270px of height, but 800px of width. Stacking
+      is the wrong answer there: the viewport is wide, so it gets the
+      desktop's own composition, photo beside specs, at phone scale. */
+@media (max-width: 1023px) and (max-height: 540px) and (orientation: landscape) {
+  .fleet-slide {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .fleet-media {
+    grid-column: span 5 / span 5;
+    aspect-ratio: auto;
+    max-height: none;
+    height: 100%;
+  }
+
+  .fleet-body {
+    grid-column: span 7 / span 7;
+    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+  }
+
+  /* The description is the one thing the badge, the pills and the spec
+     list already cover between them. */
+  .fleet-desc {
+    display: none;
+  }
+
+  .fleet-list > li {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .fleet-list > li + li {
+    margin-top: 0.125rem;
+  }
+}
