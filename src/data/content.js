@@ -28,23 +28,24 @@ export const siteContent = {
       {
         id: 'flotte',
         label: 'Fahrzeuge',
+        hideOnRoutes: ['/fahrzeugvorstellung'],
         children: [
-          { id: 'flotte', label: 'Fahrzeugvorstellung', pending: true },
+          { href: '/fahrzeugvorstellung', label: 'Fahrzeugvorstellung' },
         ],
       },
       {
         id: 'verfuegbarkeit',
         label: 'Verfügbarkeit',
+        hideOnRoutes: ['/verfuegbarkeitskalender'],
         children: [
           {
-            href: 'https://dog-camper.de/verfuegbarkeitskalender/',
+            href: '/verfuegbarkeitskalender',
             label: 'Verfügbarkeitskalender',
-            external: true,
           },
         ],
       },
       { id: 'warum', label: 'Warum?' },
-      { id: 'flotte', label: 'Preise' },
+      { id: 'preise', label: 'Preise', href: '/preise', hideOnRoutes: ['/preise'] },
       { id: 'kundenstimmen', label: 'Kundenstimmen' },
       { id: 'kontakt', label: 'Kontakt' },
     ],

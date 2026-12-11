@@ -32,6 +32,18 @@ export const metadata = {
   title: 'Dog-Camper | Wohnmobilvermietung für Urlaub mit Hund am Niederrhein',
   description:
     'Bei Dog-Camper reisen Hunde als Ehrengäste kostenlos mit. Voll ausgestattete Wohnmobile, Allrad-Camper & Wohnwagen ab Niederkrüchten — ein Projekt der DS-Caravaning GmbH.',
+  keywords: [
+    'Wohnmobil mieten mit Hund',
+    'Dog-Camper',
+    'hundefreundliche Wohnmobilvermietung',
+    'Wohnmobilvermietung Niederrhein',
+    'Wohnmobilvermietung Düsseldorf',
+    'Camper mieten mit Hund NRW',
+  ],
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: 'https://dog-camper.de/',
   },
@@ -55,6 +67,13 @@ export const metadata = {
         alt: 'Dog-Camper Wohnmobilvermietung — Campingurlaub mit Hund',
       },
     ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Dog-Camper | Wohnmobilurlaub mit Hund',
+    description:
+      'Voll ausgestattete Wohnmobile & Wohnwagen speziell für den Urlaub mit Hund — ohne Aufpreis für Ihren Vierbeiner.',
+    images: ['/images/hero-poster.jpg'],
   },
 };
 

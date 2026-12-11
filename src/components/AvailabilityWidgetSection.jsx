@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
-import { CalendarDays, ExternalLink } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 
 const WIDGET_URL =
@@ -52,18 +53,16 @@ export function AvailabilityWidgetSection() {
           />
         </motion.div>
 
-        {/* Bottom CTA Button matching dog-camper.de */}
+        {/* Bottom CTA Button routing to internal /verfuegbarkeitskalender */}
         <div className="mt-8 flex justify-center">
-          <a
-            href="https://dog-camper.de/verfuegbarkeitskalender/"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/verfuegbarkeitskalender"
             title="Verfügbarkeitskalender"
             className="inline-flex items-center gap-3 h-12 px-6 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs sm:text-sm uppercase tracking-[0.1em] border border-[#A09048]/40 transition-colors no-underline"
           >
             <span>Verfügbarkeitskalender aller Fahrzeuge</span>
-            <ExternalLink className="w-4 h-4" />
-          </a>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </div>
     </section>

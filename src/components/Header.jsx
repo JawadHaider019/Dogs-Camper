@@ -134,10 +134,10 @@ function NavItem({ item, scrolled, isActive, isHome, onNavigate }) {
                     </a>
                   ) : (
                     <a
-                      href={`#${child.id}`}
+                      href={child.href ?? `#${child.id}`}
                       onClick={(e) => {
                         e.preventDefault();
-                        onNavigate(child.id);
+                        onNavigate(child.id, child.href);
                         setOpen(false);
                       }}
                       className="block px-4 py-3 rounded-xl font-body text-sm font-semibold text-[#384808] hover:bg-[#F4F2E6] hover:text-[#889028] transition-colors no-underline"
@@ -174,11 +174,24 @@ export function Header({ onOpenInquiry }) {
 
   const visibleLinks = useMemo(
     () =>
-      navigation.links.filter((item) => {
-        if (item.hideOnRoutes?.includes(pathname)) return false;
-        if (item.onlyOnRoutes && !item.onlyOnRoutes.includes(pathname)) return false;
-        return true;
-      }),
+      navigation.links
+        .filter((item) => {
+          if (item.href && item.href === pathname) return false;
+          if (item.hideOnRoutes?.includes(pathname)) return false;
+          if (item.onlyOnRoutes && !item.onlyOnRoutes.includes(pathname)) return false;
+          return true;
+        })
+        .map((item) => {
+          if (!Array.isArray(item.children)) return item;
+          return {
+            ...item,
+            children: item.children.filter((child) => {
+              if (child.href && child.href === pathname) return false;
+              if (child.hideOnRoutes?.includes(pathname)) return false;
+              return true;
+            }),
+          };
+        }),
     [navigation.links, pathname],
   );
 
@@ -215,20 +228,18 @@ export function Header({ onOpenInquiry }) {
   }, [isHome, navigation.links]);
 
   useEffect(() => {
-    if (!isHome) {
-      setScrolled(true);
-      return;
-    }
     const heroEl = document.getElementById('top');
-    setScrolled(heroEl ? heroEl.getBoundingClientRect().bottom <= 96 : window.scrollY > 90);
-  }, [isHome]);
+    setScrolled(heroEl ? heroEl.getBoundingClientRect().bottom <= 96 : !isHome);
+  }, [isHome, pathname]);
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const previous = scrollY.getPrevious() ?? 0;
     const delta = latest - previous;
 
-    const heroEl = isHome ? document.getElementById('top') : null;
-    const pastHero = !isHome || (heroEl ? heroEl.getBoundingClientRect().bottom <= 96 : latest > 90);
+    const heroEl = document.getElementById('top');
+    const pastHero = heroEl
+      ? heroEl.getBoundingClientRect().bottom <= 96
+      : !isHome || latest > 90;
     setScrolled(pastHero);
 
     if (mobileMenuOpen || latest < 180) {
@@ -249,8 +260,16 @@ export function Header({ onOpenInquiry }) {
 
   const handleNavClick = (id, href) => {
     setMobileMenuOpen(false);
+    if (href) {
+      if (href === '/' && isHome) {
+        scrollToElement('top');
+      } else {
+        router.push(href);
+      }
+      return;
+    }
     if (!isHome) {
-      router.push(href ?? (id === 'top' ? '/' : `/#${id}`));
+      router.push(id === 'top' ? '/' : `/#${id}`);
       return;
     }
     scrollToElement(id);
@@ -519,10 +538,10 @@ export function Header({ onOpenInquiry }) {
                             ) : (
                               <li key={child.label}>
                                 <a
-                                  href={`#${child.id}`}
+                                  href={child.href ?? `#${child.id}`}
                                   onClick={(e) => {
                                     e.preventDefault();
-                                    handleNavClick(child.id);
+                                    handleNavClick(child.id, child.href);
                                   }}
                                   className="block py-2 font-body text-sm font-semibold text-[#585828] hover:text-[#889028] no-underline transition-colors"
                                 >

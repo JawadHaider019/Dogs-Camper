@@ -4,6 +4,10 @@ import { siteContent } from '@/data/content';
 
 export const metadata = {
   title: 'Datenschutz | Dog-Camper',
+  description: 'Datenschutzerklärung gemäß DSGVO der Dog-Camper Wohnmobilvermietung (DS-Caravaning GmbH).',
+  alternates: {
+    canonical: 'https://dog-camper.de/datenschutz',
+  },
 };
 
 export default function DatenschutzPage() {

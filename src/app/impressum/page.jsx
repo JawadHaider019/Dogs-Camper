@@ -4,6 +4,10 @@ import { siteContent } from '@/data/content';
 
 export const metadata = {
   title: 'Impressum | Dog-Camper Wohnmobilvermietung',
+  description: 'Impressum und gesetzliche Angaben der DS-Caravaning GmbH / Dog-Camper.',
+  alternates: {
+    canonical: 'https://dog-camper.de/impressum',
+  },
 };
 
 export default function ImpressumPage() {
