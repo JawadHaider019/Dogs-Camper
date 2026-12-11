@@ -134,7 +134,7 @@ export function SiteSearch({ isOpen, onClose }) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Suchen (z. B. Pepper, Crossover, Preise, Ausstattung)..."
+              placeholder="Suchen (z. B. Einzelbetten, Crossover, Preise, Ausstattung)..."
               className="flex-1 bg-transparent border-0 outline-none text-sm sm:text-base text-[#384808] placeholder:text-[#585828]/55 font-body"
             />
             {query.trim().length > 0 && (

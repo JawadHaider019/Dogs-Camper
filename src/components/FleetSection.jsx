@@ -13,11 +13,14 @@ import {
   ArrowRight,
   BedDouble,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   PawPrint,
   ShieldCheck,
 } from 'lucide-react';
 import { siteContent } from '@/data/content';
+import { useIsDesktop } from '@/lib/useMediaQuery';
 
 /**
  * One vehicle, as a single slide.
@@ -41,9 +44,9 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
   const activeItems = tab === 'equip' ? vehicle.highlights : vehicle.comfortItems;
 
   return (
-    <article className="fleet-slide max-w-[1360px] h-[76svh] max-h-[540px] lg:max-h-none mx-auto bg-white text-[#384808] border border-[#A09048]/45 grid grid-cols-1 grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-12 lg:h-[500px] xl:h-[540px] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.45)]">
+    <article className="fleet-slide max-w-[1360px] w-full h-full mx-auto bg-white text-[#384808] border border-[#A09048]/45 grid grid-cols-1 grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-12 lg:h-[500px] xl:h-[540px] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.45)]">
       {/* Left on desktop, a band on top below it: the vehicle photo */}
-      <div className="fleet-media lg:col-span-5 relative bg-[#172002] aspect-[16/9] md:aspect-[2/1] lg:aspect-auto max-h-[26svh] lg:max-h-none lg:h-full overflow-hidden group">
+      <div className="fleet-media lg:col-span-5 relative bg-[#172002] h-48 sm:h-56 lg:h-full overflow-hidden group">
         <img
           src={vehicle.image}
           alt={vehicle.name}
@@ -180,8 +183,11 @@ export function FleetSection({ onSelectVehicle }) {
   const vehicles = fleet.vehicles;
   const count = vehicles.length;
   const sectionRef = useRef(null);
+  const touchStartX = useRef(null);
   const reduced = useReducedMotion();
+  const isDesktop = useIsDesktop();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [mobileIndex, setMobileIndex] = useState(0);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -201,22 +207,38 @@ export function FleetSection({ onSelectVehicle }) {
     if (idx !== activeIndex) setActiveIndex(idx);
   });
 
+  const goPrev = () => setMobileIndex((i) => (i - 1 + count) % count);
+  const goNext = () => setMobileIndex((i) => (i + 1) % count);
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const diff = touchStartX.current - endX;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) goNext();
+      else goPrev();
+    }
+    touchStartX.current = null;
+  };
+
+  const displayIndex = isDesktop ? activeIndex : mobileIndex;
+
   return (
-    // The stage: one tall section, pinned, where downward scroll is spent
-    // moving the track sideways. Every device gets the same move — the only
-    // thing that changes with the viewport is how a slide is laid out
-    // inside it. Reduced motion still gets the plain stacked list.
     <section
       id="flotte"
       ref={sectionRef}
       className={`relative bg-[#172002] text-white border-y border-[#A09048]/30 ${
-        reduced ? 'py-20' : 'h-[420vh]'
+        reduced || !isDesktop ? 'py-14 sm:py-16 lg:py-20' : 'h-[420vh]'
       }`}
     >
       <div
         className={
-          reduced
-            ? 'max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10'
+          reduced || !isDesktop
+            ? 'flex flex-col gap-5 sm:gap-6 overflow-hidden'
             : 'sticky top-0 h-[100svh] flex flex-col justify-center gap-3 sm:gap-5 lg:gap-6 py-4 lg:py-8 overflow-hidden'
         }
       >
@@ -228,36 +250,116 @@ export function FleetSection({ onSelectVehicle }) {
             </h2>
 
             <span className="font-spartan font-extrabold text-xs sm:text-sm tracking-widest text-[#A09048] shrink-0 tabular-nums">
-              {String(activeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+              {String(displayIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
             </span>
           </div>
 
           <div className="relative h-[2px] w-full bg-[#384808] overflow-hidden">
-            <motion.div
-              style={reduced ? undefined : { scaleX: smooth }}
-              className="h-full bg-[#A09048] origin-left"
-            />
+            {isDesktop && !reduced ? (
+              <motion.div
+                style={{ scaleX: smooth }}
+                className="h-full bg-[#A09048] origin-left"
+              />
+            ) : (
+              <motion.div
+                animate={{ scaleX: (mobileIndex + 1) / count }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="h-full bg-[#A09048] origin-left"
+              />
+            )}
           </div>
         </div>
 
-        {/* ---- Scroll-Driven Horizontal Track ---- */}
-        <div className="flex items-center overflow-hidden w-full min-h-0">
-          <motion.div
-            style={reduced ? undefined : { x: trackX, width: `${count * 100}%` }}
-            className={`flex ${
-              reduced ? 'flex-col gap-8 w-full max-w-[1360px] mx-auto' : 'will-change-transform'
-            }`}
-          >
+        {/* ---- Desktop: Scroll-Driven Horizontal Track | Mobile: Manual Slider with Arrows ---- */}
+        {reduced ? (
+          <div className="flex flex-col gap-8 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
             {vehicles.map((vehicle) => (
-              <div
+              <VehicleSlide
                 key={vehicle.id}
-                className={reduced ? 'w-full' : 'w-screen shrink-0 px-4 sm:px-6 lg:px-10'}
-              >
-                <VehicleSlide vehicle={vehicle} onSelectVehicle={onSelectVehicle} />
-              </div>
+                vehicle={vehicle}
+                onSelectVehicle={onSelectVehicle}
+              />
             ))}
-          </motion.div>
-        </div>
+          </div>
+        ) : isDesktop ? (
+          <div className="flex items-center overflow-hidden w-full min-h-0">
+            <motion.div
+              style={{ x: trackX, width: `${count * 100}%` }}
+              className="flex will-change-transform"
+            >
+              {vehicles.map((vehicle) => (
+                <div
+                  key={vehicle.id}
+                  className="w-screen shrink-0 px-4 sm:px-6 lg:px-10"
+                >
+                  <VehicleSlide vehicle={vehicle} onSelectVehicle={onSelectVehicle} />
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        ) : (
+          <>
+            <div
+              className="w-full overflow-hidden"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
+              <motion.div
+                animate={{ x: `-${(mobileIndex / count) * 100}%` }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                style={{ width: `${count * 100}%` }}
+                className="flex will-change-transform"
+              >
+                {vehicles.map((vehicle) => (
+                  <div
+                    key={vehicle.id}
+                    style={{ width: `${100 / count}%` }}
+                    className="shrink-0 px-4 sm:px-6 flex"
+                  >
+                    <VehicleSlide vehicle={vehicle} onSelectVehicle={onSelectVehicle} />
+                  </div>
+                ))}
+              </motion.div>
+            </div>
+
+            {/* Mobile Manual Slider Controls: Prev / Dots / Next */}
+            <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 flex items-center justify-between gap-4">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Vorheriges Fahrzeug"
+                className="w-11 h-11 inline-flex items-center justify-center bg-[#384808]/60 border border-[#A09048]/60 text-white hover:bg-[#A09048] hover:text-[#172002] transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              <div className="flex items-center gap-2">
+                {vehicles.map((vehicle, idx) => (
+                  <button
+                    key={vehicle.id}
+                    type="button"
+                    onClick={() => setMobileIndex(idx)}
+                    aria-label={`${vehicle.name} anzeigen`}
+                    className={`h-2 transition-all cursor-pointer ${
+                      idx === mobileIndex
+                        ? 'w-7 bg-[#A09048]'
+                        : 'w-2 bg-[#384808] hover:bg-[#889028]'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Nächstes Fahrzeug"
+                className="w-11 h-11 inline-flex items-center justify-center bg-[#384808]/60 border border-[#A09048]/60 text-white hover:bg-[#A09048] hover:text-[#172002] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

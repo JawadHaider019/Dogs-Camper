@@ -137,11 +137,11 @@ export const siteContent = {
     vehicles: [
       {
         id: 'pepper-3',
-        shortTab: 'Pepper 3',
+        shortTab: 'Einzelbetten 1',
         name: 'Dog-Camper Einzelbetten 1 mit Klima',
-        subtitle: 'Dog-Camper Pepper 3 mit Klimaanlage',
+        subtitle: 'Dog-Camper Einzelbetten 1 mit Klimaanlage',
         category: 'Wohnmobile',
-        badge: 'Pepper 3 • Klasse B',
+        badge: 'Einzelbetten 1 • Klasse B',
         pricePerNight: 'Immer 149,- €',
         license: 'Klasse B (3,5 t)',
         sleeps: '2 Personen & Hund',
@@ -162,18 +162,18 @@ export const siteContent = {
           'Markise – Schutz vor Sonne & Regen',
           'Fahrradträger mit Liftfunktion – einfaches Be- & Entladen',
         ],
-        closingLine: 'Der Dog-Camper Pepper 3 sorgt für noch mehr Komfort – für Mensch & Hund!',
+        closingLine: 'Der Dog-Camper Einzelbetten 1 sorgt für noch mehr Komfort – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/0aa1c7d32172441496b7b6e88d7004a1e652b2b7917541aa81b76ac0bd1a7b34',
         galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
       },
       {
         id: 'pepper-1',
-        shortTab: 'Pepper 1',
+        shortTab: 'Einzelbetten 2',
         name: 'Dog-Camper Einzelbetten 2 mit Klima',
-        subtitle: 'Dog-Camper Pepper 1',
+        subtitle: 'Dog-Camper Einzelbetten 2',
         category: 'Wohnmobile',
-        badge: 'Pepper 1 • Klasse B',
+        badge: 'Einzelbetten 2 • Klasse B',
         pricePerNight: 'Immer 149,- €',
         license: 'Klasse B (3,5 t)',
         sleeps: '2 Personen & Hund',
@@ -193,7 +193,7 @@ export const siteContent = {
           'Radio, Navi & Rückfahrkamera – entspanntes & sicheres Fahren',
           'Markise – Schutz vor Sonne & Regen',
         ],
-        closingLine: 'Der Dog-Camper Pepper 1 steht für Komfort & Flexibilität – für Mensch & Hund!',
+        closingLine: 'Der Dog-Camper Einzelbetten 2 steht für Komfort & Flexibilität – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/ef619aa2409c483183f680cf2569f3f9c0a9036e0f1e42a1b7964b0f155b53a8',
         galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
@@ -331,7 +331,7 @@ export const siteContent = {
       {
         num: '01',
         title: 'Wunschmodell wählen',
-        desc: 'Ganzjährige Festpreise ab 89,- € / Tag (Wohnwagen), 149,- € / Tag (Pepper) oder 219,- € / Tag (Crossover Allrad). 250 km/Tag inklusive.',
+        desc: 'Ganzjährige Festpreise ab 89,- € / Tag (Wohnwagen), 149,- € / Tag (Einzelbetten) oder 219,- € / Tag (Crossover Allrad). 250 km/Tag inklusive.',
       },
       {
         num: '02',
@@ -372,7 +372,7 @@ export const siteContent = {
         quote:
           'Wir waren 4 Wochen mit unserer Lotte im Davis 630 in Skandinavien unterwegs. Das Fahrzeug wurde uns komplett ausgestattet übergeben und hat uns bestens hin und zurück gebracht. Alles perfekt. Die sehr persönliche und freundliche Betreuung durch den Vermieter Herrn Scheer hat uns sehr gefallen. Unsere nächste Tour mit DC ist geplant. Wir waren sehr zufrieden.',
         author: 'Ulrike Blankenberg',
-        meta: 'Dog Camper Pepper',
+        meta: 'Dog Camper Einzelbetten',
         image: '/images/live/testi-3.jpg',
       },
     ],
@@ -403,7 +403,7 @@ export const siteContent = {
     licenses: [
       {
         title: 'Führerscheinklasse B (3,5 t)',
-        desc: 'Unsere Dog-Camper Pepper Modelle sind bequem mit dem normalen PKW-Führerschein fahrbar.',
+        desc: 'Unsere Dog-Camper Einzelbetten-Modelle sind bequem mit dem normalen PKW-Führerschein fahrbar.',
       },
       {
         title: 'Führerscheinklasse C1 (bis 7,5 t)',
@@ -509,7 +509,7 @@ export const siteContent = {
     rates: [
       { model: 'Dog-Camper Wohnwagen 2', price: '89,- € / Tag', note: 'Mindestmietdauer 14 Tage' },
       { model: 'Dog-Camper Action Cross', price: '99,- € / Tag', note: 'Neu ab Januar 2027' },
-      { model: 'Dog-Camper Pepper (1–3) / Bulli', price: '149,- € / Tag', note: 'Klasse B (3,5 t)' },
+      { model: 'Dog-Camper Einzelbetten 1 & 2', price: '149,- € / Tag', note: 'Klasse B (3,5 t)' },
       { model: 'Dog-Camper Crossover Allrad', price: '219,- € / Tag', note: 'Klasse C1 (4,1 t)' },
     ],
     terms: [

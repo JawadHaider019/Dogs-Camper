@@ -224,7 +224,6 @@ html.lenis body {
 }
 
 .tech-cta-primary:hover .tech-ci {
-  transform: rotate(-45deg);
   background: #889028;
 }
 
@@ -278,6 +277,19 @@ html.lenis body {
   background: rgba(56, 72, 8, 0.85);
   border-color: #A09048;
   transform: translateY(-2px);
+}
+
+/* Squared-off variant. The pills are rounded everywhere else, but the hero
+   sits on the same hard-edged grid as the bento tiles and the vehicle
+   cards, so its two actions take square corners. A modifier rather than a
+   change to the pills themselves, which are shared with the enquiry form
+   and the section CTAs. These rules are unlayered, like the pills, so they
+   win on source order instead of needing `!important`. */
+.tech-cta-square,
+.tech-cta-square.tech-cta-primary,
+.tech-cta-square.tech-cta-ghost,
+.tech-cta-square.tech-cta-hero-ghost {
+  border-radius: 0;
 }
 
 /* Bento & Card Utilities */

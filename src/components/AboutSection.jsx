@@ -168,16 +168,16 @@ export function AboutSection() {
               <div className="flex flex-wrap gap-2.5 text-xs font-semibold">
                 <a
                   href={`mailto:${aboutUs.booking.email}`}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#172002]/70 border border-[#A09048]/40 text-[#F4F2E6] hover:bg-[#A09048] hover:text-[#172002] transition-colors no-underline"
+                  className="group inline-flex items-center gap-2 px-3.5 py-2 bg-[#172002]/70 border border-[#A09048]/40 text-[#F4F2E6] hover:bg-[#A09048] hover:text-[#172002] transition-colors no-underline"
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#A09048]" />
+                  <Mail className="w-3.5 h-3.5 text-[#A09048] group-hover:text-[#172002] transition-colors" />
                   <span>{aboutUs.booking.email}</span>
                 </a>
                 <a
                   href={aboutUs.booking.phoneHref}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#172002]/70 border border-[#A09048]/40 text-[#F4F2E6] hover:bg-[#A09048] hover:text-[#172002] transition-colors no-underline"
+                  className="group inline-flex items-center gap-2 px-3.5 py-2 bg-[#172002]/70 border border-[#A09048]/40 text-[#F4F2E6] hover:bg-[#A09048] hover:text-[#172002] transition-colors no-underline"
                 >
-                  <Phone className="w-3.5 h-3.5 text-[#A09048]" />
+                  <Phone className="w-3.5 h-3.5 text-[#A09048] group-hover:text-[#172002] transition-colors" />
                   <span>{aboutUs.booking.phone}</span>
                 </a>
               </div>
@@ -225,7 +225,7 @@ export function AboutSection() {
                     </span>
                     <div>
                       <div className="font-spartan font-extrabold text-2xl sm:text-3xl text-[#A09048] leading-none mb-1">
-                        <CountUp value={stat.value} />
+                        <CountUp value={stat.value} once={false} />
                       </div>
                       <div className="font-body text-xs sm:text-sm text-[#F4F2E6]/90 font-medium leading-snug">
                         {stat.label}

@@ -24,9 +24,9 @@ const useIsomorphicLayoutEffect =
  * happens in a layout effect after hydration, so a visitor without JS — and
  * any crawler — reads the true number, and nobody sees it flash.
  */
-export function CountUp({ value, duration = 1.7, className, as: Tag = 'span' }) {
+export function CountUp({ value, duration = 1.7, once = true, className, as: Tag = 'span' }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-12%' });
+  const inView = useInView(ref, { once, margin: once ? '-12%' : '-40px' });
   const prefersReduced = useReducedMotion();
 
   const raw = String(value ?? '');

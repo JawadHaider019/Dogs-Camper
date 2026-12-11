@@ -285,11 +285,36 @@ export function Header({ onOpenInquiry }) {
         transition={{ duration: 0.6, ease: EASE_CINE }}
         className="fixed top-0 inset-x-0 z-40 pointer-events-none"
       >
+        {/* ---- Legibility scrim ----
+             `scrolled` only turns true once the hero's bottom clears the
+             bar, and the hero is three screens tall, so the header spends
+             2,021 px over moving artwork: the headline, then the bento
+             grid, then the green curtain. White-on-anything is not legible
+             across all three, so the transparent state carries its own
+             scrim rather than a solid band over the video.
+
+             It belongs to the header as a whole, behind both strips. As a
+             child of the main bar it reached up over the utility strip,
+             and because that strip is not positioned the scrim painted on
+             top of it — the contact row looked like it was sitting behind
+             an overlay. Here it is the first child and both strips below
+             it are positioned, so it stays underneath them. */}
+        {!scrolled && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 -bottom-8 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(23,32,2,0.72) 0%, rgba(23,32,2,0.45) 62%, rgba(23,32,2,0) 100%)',
+            }}
+          />
+        )}
+
         {/* ---- Utility strip: contact and social, as on the live site ---- */}
         <motion.div
           animate={reduced ? undefined : { height: scrolled ? 0 : 'auto', opacity: scrolled ? 0 : 1 }}
           transition={{ duration: 0.45, ease: EASE_CINE }}
-          className="pointer-events-auto overflow-hidden bg-transparent"
+          className="relative pointer-events-auto overflow-hidden bg-transparent"
         >
           <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-9 sm:h-10 flex items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-5 min-w-0">
@@ -343,7 +368,7 @@ export function Header({ onOpenInquiry }) {
 
         {/* ---- Main bar ---- */}
         <div
-          className={`pointer-events-auto transition-colors duration-300 ${
+          className={`relative pointer-events-auto transition-colors duration-300 ${
             scrolled
               ? 'bg-white border-b border-[#A09048]/20 shadow-[0_8px_28px_-12px_rgba(23,32,2,0.16)]'
               : 'bg-transparent pt-3'

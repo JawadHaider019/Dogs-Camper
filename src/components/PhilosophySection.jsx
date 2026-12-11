@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 import { RevealText } from '@/components/motion/RevealText';
-import { useIsDesktop, useIsPhone } from '@/lib/useMediaQuery';
+import { useIsDesktop } from '@/lib/useMediaQuery';
 
 const regionCities = [
   'Düsseldorf',
@@ -70,20 +70,6 @@ const sixPoints = [
 export function PhilosophySection() {
   const reduced = useReducedMotion();
   const isDesktop = useIsDesktop();
-  const isPhone = useIsPhone();
-
-  // Two different things are being gated here, for two different reasons.
-  //
-  // `scrub` is the plain reduced-motion gate every scroll-linked value
-  // already passed through.
-  //
-  // `stage` is narrower: the sequence-2 bento is pinned only from `lg`
-  // up. Below that the block is shorter than the viewport, which inverts
-  // its 'start start' -> 'end end' range, and the cards would stay parked
-  // at their start state — sitting at opacity 0.25, slid 64px off centre.
-  // So the stage's scrub belongs to desktop, and the stacked layout gets
-  // a viewport entrance in the same easing instead.
-  const stageScrub = (val) => (reduced || !isDesktop ? undefined : val);
 
   // Sequence 1 refs & scroll-scrubbed parallax
   const seq1Ref = useRef(null);
@@ -99,23 +85,6 @@ export function PhilosophySection() {
     s1Smooth,
     [0.05, 0.34],
     ['inset(14% 0% 14% 0%)', 'inset(0% 0% 0% 0%)'],
-  );
-
-  // Sequence 2 refs & sticky scroll-scrubbed bento stage (Neu ab 2027 & Crossover Reisen)
-  const seq2Ref = useRef(null);
-  const { scrollYProgress: s2 } = useScroll({
-    target: seq2Ref,
-    offset: ['start start', 'end end'],
-  });
-  const s2Smooth = useSpring(s2, { stiffness: 85, damping: 26, restDelta: 0.001 });
-  const leftCardX = useTransform(s2Smooth, [0, 0.55], [-64, 0]);
-  const rightCardX = useTransform(s2Smooth, [0, 0.55], [64, 0]);
-  const cardsOpacity = useTransform(s2Smooth, [0, 0.35], [0.25, 1]);
-  const stageImgScale = useTransform(s2Smooth, [0.05, 0.75], [1.22, 1]);
-  const stageClip = useTransform(
-    s2Smooth,
-    [0.05, 0.5],
-    ['inset(8% 4% 8% 4%)', 'inset(0% 0% 0% 0%)'],
   );
 
   // Sequence 3 refs & station curtain reveal
@@ -138,19 +107,6 @@ export function PhilosophySection() {
   // a phone they just shift the images out of their captions, so the
   // parallax is a desktop layer; the clip reveal below carries the motion.
   const parallax = (val) => (reduced || !isDesktop ? undefined : val);
-
-  // Below `lg` the two stage cards are stacked, so they enter the way the
-  // rest of the page does — a short rise in the cinematic easing, with a
-  // trace of the desktop move's sideways lean kept as direction.
-  const stackedCardEntrance = (side, delay) =>
-    reduced || isDesktop
-      ? {}
-      : {
-          initial: { opacity: 0, y: 34, x: isPhone ? 0 : side * 18 },
-          whileInView: { opacity: 1, y: 0, x: 0 },
-          viewport: { once: true, margin: '-12%' },
-          transition: { duration: 0.75, delay, ease: EASE_CINE },
-        };
 
   const reveal = (delay = 0) =>
     reduced
@@ -306,91 +262,142 @@ export function PhilosophySection() {
       </div>
 
       {/* =====================================================================
-          SEQUENCE 2: Sticky Scroll-Scrubbed #172002 Bento Stage (Neu ab 2027 & Crossover Reisen)
+          SEQUENCE 2: #172002 Bento Stage (Neu ab 2027 & Crossover Reisen)
          ===================================================================== */}
-      <div
-        ref={seq2Ref}
-        className="relative lg:h-[175vh] bg-[#172002] text-white border-y border-[#A09048]/30"
-      >
-        <div className="lg:sticky lg:top-0 lg:h-[100svh] flex items-center py-16 lg:py-0 overflow-hidden">
-          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* Left Bento Card: Neu ab 2027 + Action Cross Image with Overlay Copy */}
+      <div className="relative py-20 sm:py-24 bg-[#172002] text-white border-y border-[#A09048]/30 overflow-hidden">
+        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* Left Bento Card: Neu ab 2027 + Action Cross Image with Overlay Copy */}
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.65, delay: 0, ease: EASE_CINE }}
+              whileHover={reduced ? undefined : { y: -6 }}
+              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048]"
+            >
               <motion.div
-                style={{
-                  x: stageScrub(leftCardX),
-                  opacity: stageScrub(cardsOpacity),
-                  clipPath: stageScrub(stageClip),
-                }}
-                {...stackedCardEntrance(-1, 0)}
-                className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
+                initial={reduced ? false : { scale: 1.15 }}
+                whileInView={{ scale: 1 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 1.0, delay: 0.05, ease: EASE_CINE }}
+                className="absolute inset-0 w-full h-full will-change-transform"
               >
-                <motion.img
-                  style={{ scale: stageScrub(stageImgScale) }}
+                <img
                   src="/images/live/action-cross.jpg"
                   alt="Dog-Camper Action Cross am See"
-                  className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(23,32,2,0.78) 0%, rgba(23,32,2,0.36) 38%, rgba(23,32,2,0) 68%)',
-                  }}
-                />
-                <span className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]">
-                  Neu ab 2027
-                </span>
-                <div className="relative z-10 p-7 sm:p-9">
-                  <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
-                    Neu ab 2027 :
-                  </span>
-                  <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
-                    Ab Januar 2027 bieten wir unseren Dog-Camper Action Cross an. Ein kompakter
-                    kerniger Reisewohnwagen, Länge 590 cm mit max 1.500 KG. Sehr gut ausgestattet
-                    mit eletrischer Fußbodenerwärmung, Dusche und Backofen uvm.
-                  </p>
-                </div>
               </motion.div>
-
-              {/* Right Bento Card: Auch in 2027 + Crossover Reisen Image with Overlay Copy */}
-              <motion.div
+              <div
+                className="absolute inset-0 pointer-events-none"
                 style={{
-                  x: stageScrub(rightCardX),
-                  opacity: stageScrub(cardsOpacity),
-                  clipPath: stageScrub(stageClip),
+                  background:
+                    'linear-gradient(to top, rgba(23,32,2,0.78) 0%, rgba(23,32,2,0.36) 38%, rgba(23,32,2,0) 68%)',
                 }}
-                {...stackedCardEntrance(1, 0.1)}
-                className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
+              />
+              <motion.span
+                initial={reduced ? false : { opacity: 0, y: -10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.55, delay: 0.2, ease: EASE_CINE }}
+                className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]"
               >
-                <motion.img
-                  style={{ scale: stageScrub(stageImgScale) }}
+                Neu ab 2027
+              </motion.span>
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.6, delay: 0.22, ease: EASE_CINE }}
+                className="relative z-10 p-7 sm:p-9"
+              >
+                <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
+                  Neu ab 2027 :
+                </span>
+                <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
+                  Ab Januar 2027 bieten wir unseren Dog-Camper Action Cross an. Ein kompakter
+                  kerniger Reisewohnwagen, Länge 590 cm mit max 1.500 KG. Sehr gut ausgestattet
+                  mit eletrischer Fußbodenerwärmung, Dusche und Backofen uvm.
+                </p>
+              </motion.div>
+              {!reduced && (
+                <motion.div
+                  initial={{ scaleY: 1 }}
+                  whileInView={{ scaleY: 0 }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.8, delay: 0.05, ease: EASE_CINE }}
+                  className="absolute inset-0 bg-[#172002] origin-top pointer-events-none z-20"
+                />
+              )}
+              <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#A09048] transition-all duration-500 group-hover:w-full z-30" />
+            </motion.div>
+
+            {/* Right Bento Card: Auch in 2027 + Crossover Reisen Image with Overlay Copy */}
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.65, delay: 0.12, ease: EASE_CINE }}
+              whileHover={reduced ? undefined : { y: -6 }}
+              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048]"
+            >
+              <motion.div
+                initial={reduced ? false : { scale: 1.15 }}
+                whileInView={{ scale: 1 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 1.0, delay: 0.17, ease: EASE_CINE }}
+                className="absolute inset-0 w-full h-full will-change-transform"
+              >
+                <img
                   src="/images/live/crossover.png"
                   alt="Crossover Reisen"
-                  className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 group-hover:scale-105"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(23,32,2,0.78) 0%, rgba(23,32,2,0.36) 38%, rgba(23,32,2,0) 68%)',
-                  }}
-                />
-                <span className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#384808] border border-[#A09048]/60 text-[#F4F2E6] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]">
-                  Crossover Reisen
-                </span>
-                <div className="relative z-10 p-7 sm:p-9">
-                  <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
-                    Auch in 2027 :
-                  </span>
-                  <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
-                    Erlebe den Hymer ML-T 570 Crossover: Das Allrad-Wohnmobil auf Mercedes-Basis
-                    mit 190 PS, Automatik und Komplettausstattung. Hunde reisen kostenlos mit –
-                    perfekt auch zum Testen vor einem Hymer-Kauf.
-                  </p>
-                </div>
               </motion.div>
-            </div>
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(23,32,2,0.78) 0%, rgba(23,32,2,0.36) 38%, rgba(23,32,2,0) 68%)',
+                }}
+              />
+              <motion.span
+                initial={reduced ? false : { opacity: 0, y: -10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.55, delay: 0.32, ease: EASE_CINE }}
+                className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#384808] border border-[#A09048]/60 text-[#F4F2E6] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]"
+              >
+                Crossover Reisen
+              </motion.span>
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.05 }}
+                transition={{ duration: 0.6, delay: 0.34, ease: EASE_CINE }}
+                className="relative z-10 p-7 sm:p-9"
+              >
+                <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
+                  Auch in 2027 :
+                </span>
+                <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
+                  Erlebe den Hymer ML-T 570 Crossover: Das Allrad-Wohnmobil auf Mercedes-Basis
+                  mit 190 PS, Automatik und Komplettausstattung. Hunde reisen kostenlos mit –
+                  perfekt auch zum Testen vor einem Hymer-Kauf.
+                </p>
+              </motion.div>
+              {!reduced && (
+                <motion.div
+                  initial={{ scaleY: 1 }}
+                  whileInView={{ scaleY: 0 }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.8, delay: 0.17, ease: EASE_CINE }}
+                  className="absolute inset-0 bg-[#172002] origin-top pointer-events-none z-20"
+                />
+              )}
+              <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#A09048] transition-all duration-500 group-hover:w-full z-30" />
+            </motion.div>
           </div>
         </div>
       </div>
@@ -455,7 +462,7 @@ export function PhilosophySection() {
                   </li>
                   <li className="flex items-center gap-3">
                     <Car className="w-4 h-4 text-[#A09048] shrink-0" />
-                    <span>Die Pepper sind fahrbar mit Führerscheinklasse B (3,5 t)</span>
+                    <span>Die Einzelbetten-Modelle sind fahrbar mit Führerscheinklasse B (3,5 t)</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <ShieldCheck className="w-4 h-4 text-[#A09048] shrink-0" />
@@ -471,16 +478,16 @@ export function PhilosophySection() {
                 <div className="flex flex-wrap gap-2.5 text-xs font-semibold">
                   <a
                     href="mailto:MietMich@Dog-Camper.de"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
+                    className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
                   >
-                    <Mail className="w-3.5 h-3.5 text-[#A09048]" />
+                    <Mail className="w-3.5 h-3.5 text-[#A09048] group-hover:text-white transition-colors" />
                     <span>E-Mail: MietMich@Dog-Camper.de</span>
                   </a>
                   <a
                     href="tel:+491722111189"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
+                    className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
                   >
-                    <Phone className="w-3.5 h-3.5 text-[#A09048]" />
+                    <Phone className="w-3.5 h-3.5 text-[#A09048] group-hover:text-white transition-colors" />
                     <span>Telefon: 0172 – 21 111 89</span>
                   </a>
                 </div>

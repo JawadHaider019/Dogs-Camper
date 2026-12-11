@@ -39,72 +39,125 @@ export function AddonsSection({ onSelectAddon }) {
           />
         </div>
 
-        {/* 2x2 Architectural Grid matching section width & styling above */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7 items-stretch">
-          {addons.items.map((item, idx) => (
-            <motion.article
-              key={item.id}
-              initial={reduced ? undefined : { opacity: 0, y: 20 }}
-              whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE_CINE }}
-              className="group bg-white border border-[#A09048]/35 shadow-[0_18px_45px_-24px_rgba(56,72,8,0.16)] flex flex-col justify-between overflow-hidden transition-all duration-300 hover:border-[#A09048]"
-            >
-              <div>
-                {/* Full-Bleed Cover Image Stage with Lightbox Trigger */}
+        {/* Alternating Premium Editorial Showcase: Left Content / Right Image, then Left Image / Right Content */}
+        <div className="space-y-8 lg:space-y-10">
+          {addons.items.map((item, idx) => {
+            const isEven = idx % 2 === 0;
+            const num = String(idx + 1).padStart(2, '0');
+
+            return (
+              <motion.article
+                key={item.id}
+                initial={reduced ? false : { opacity: 0, x: isEven ? -32 : 32 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.7, delay: 0.05, ease: EASE_CINE }}
+                className="group relative bg-[#F4F2E6]/45 border border-[#A09048]/35 hover:border-[#A09048] shadow-[0_24px_60px_-28px_rgba(23,32,2,0.18)] grid grid-cols-1 lg:grid-cols-12 items-stretch overflow-hidden transition-colors duration-300"
+              >
+                {/* Image Column: Right on even rows (01, 03), Left on odd rows (02, 04) */}
                 <button
                   type="button"
                   onClick={() => setLightboxItem(item)}
                   aria-label={`${item.title} vergrößern`}
-                  className="relative w-full h-48 xs:h-56 sm:h-[268px] overflow-hidden bg-white border-b border-[#A09048]/20 block p-0 border-x-0 border-t-0 cursor-pointer"
+                  className={`relative lg:col-span-6 min-h-[260px] sm:min-h-[340px] lg:min-h-[380px] overflow-hidden bg-[#172002] block p-0 border-0 cursor-pointer order-1 ${
+                    isEven ? 'lg:order-2' : 'lg:order-1'
+                  }`}
                 >
-                  <img
-                    src={item.image}
-                    alt={item.imageAlt}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  <motion.div
+                    initial={reduced ? false : { scale: 1.15 }}
+                    whileInView={{ scale: 1 }}
+                    viewport={{ once: true, amount: 0.08 }}
+                    transition={{ duration: 1.0, delay: 0.05, ease: EASE_CINE }}
+                    className="absolute inset-0 w-full h-full will-change-transform"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.imageAlt}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </motion.div>
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background:
+                        'linear-gradient(to top, rgba(23,32,2,0.45) 0%, rgba(23,32,2,0.08) 45%, transparent 100%)',
+                    }}
                   />
-                  <span className="absolute top-3.5 left-3.5 px-2.5 py-0.5 bg-[#384808] text-[#A09048] font-spartan font-extrabold text-[10px] tracking-widest">
-                    {String(idx + 1).padStart(2, '0')}
+                  <span className="absolute top-4 left-4 z-10 px-3 py-1 bg-[#172002]/85 backdrop-blur-sm border border-[#A09048]/60 text-[#A09048] font-spartan font-extrabold text-xs tracking-widest">
+                    {num}
                   </span>
-                  <span className="reveal-on-hover absolute bottom-3.5 right-3.5 w-8 h-8 bg-[#384808] text-white flex items-center justify-center transition-opacity duration-300">
-                    <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="reveal-on-hover absolute bottom-4 right-4 z-10 w-9 h-9 bg-[#172002]/85 border border-[#A09048]/60 text-white hover:bg-[#A09048] hover:text-[#172002] flex items-center justify-center transition-all duration-300">
+                    <Maximize2 className="w-4 h-4" />
                   </span>
+                  {!reduced && (
+                    <motion.div
+                      initial={{ scaleX: 1 }}
+                      whileInView={{ scaleX: 0 }}
+                      viewport={{ once: true, amount: 0.08 }}
+                      transition={{ duration: 0.85, delay: 0.08, ease: EASE_CINE }}
+                      className={`absolute inset-0 bg-[#172002] pointer-events-none z-20 ${
+                        isEven ? 'origin-right' : 'origin-left'
+                      }`}
+                    />
+                  )}
                 </button>
 
-                {/* Verbatim Card Body */}
-                <div className="p-7 sm:p-8 space-y-3">
-                  <h3 className="font-spartan font-extrabold uppercase text-xl sm:text-[1.4rem] text-[#384808] leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="font-body text-sm sm:text-base text-[#585828] leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              </div>
-
-              {/* Footer: Bold Price Callout + Inquiry Trigger */}
-              <div className="px-7 sm:px-8 pb-7 pt-4 border-t border-[#F4F2E6] flex flex-wrap items-center justify-between gap-3">
-                {item.price ? (
-                  <span className="font-spartan font-extrabold text-xs sm:text-sm text-[#384808]">
-                    {item.price}
-                  </span>
-                ) : (
-                  <span className="font-spartan font-bold text-[11px] uppercase tracking-[0.12em] text-[#889028]">
-                    Stellplatzflat
-                  </span>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => onSelectAddon?.(item.title)}
-                  className="inline-flex items-center gap-2 font-spartan font-extrabold text-[11px] uppercase tracking-[0.12em] text-[#384808] hover:text-[#889028] transition-colors cursor-pointer"
+                {/* Content Column: Left on even rows (01, 03), Right on odd rows (02, 04) */}
+                <motion.div
+                  initial={reduced ? false : { opacity: 0, x: isEven ? -18 : 18 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{ duration: 0.65, delay: 0.16, ease: EASE_CINE }}
+                  className={`relative lg:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-6 bg-white order-2 ${
+                    isEven ? 'lg:order-1' : 'lg:order-2'
+                  }`}
                 >
-                  <span>Zur Anfrage hinzufügen</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </motion.article>
-          ))}
+                  {/* Subtle decorative editorial number */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute top-5 right-7 font-spartan font-extrabold text-5xl sm:text-6xl leading-none text-[#A09048]/15"
+                  >
+                    {num}
+                  </span>
+
+                  <div className="relative z-10 space-y-4">
+                    <div className="w-12 h-[2px] bg-[#A09048]" />
+                    <h3 className="font-spartan font-extrabold uppercase text-xl sm:text-2xl lg:text-[1.7rem] text-[#384808] leading-[1.12] pr-12">
+                      {item.title}
+                    </h3>
+                    <p className="font-body text-sm sm:text-base text-[#585828] leading-relaxed m-0">
+                      {item.desc}
+                    </p>
+                  </div>
+
+                  {/* Footer: Price Callout + Premium CTA */}
+                  <div className="relative z-10 pt-5 border-t border-[#A09048]/25 flex flex-wrap items-center justify-between gap-4">
+                    {item.price ? (
+                      <span className="inline-flex items-center px-3.5 py-1.5 bg-[#F4F2E6] border border-[#A09048]/40 font-spartan font-extrabold text-xs sm:text-sm text-[#384808]">
+                        {item.price}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-3.5 py-1.5 bg-[#F4F2E6] border border-[#A09048]/40 font-spartan font-bold text-xs uppercase tracking-[0.12em] text-[#889028]">
+                        Stellplatzflat
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectAddon?.(item.title)}
+                      className="group/btn inline-flex items-center gap-2.5 h-10 px-5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-[0.12em] transition-colors cursor-pointer"
+                    >
+                      <span>Zur Anfrage hinzufügen</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                    </button>
+                  </div>
+                </motion.div>
+
+                {/* Expanding bottom gold accent bar */}
+                <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#A09048] transition-all duration-500 group-hover:w-full z-20" />
+              </motion.article>
+            );
+          })}
         </div>
       </div>
 

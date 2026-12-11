@@ -1,23 +1,65 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { siteContent } from '@/data/content';
+import { scrollToElement } from '@/lib/scrollTo';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
 const bentoTiles = {
-  leftTop: { src: '/images/fleet-bulli.jpg', alt: 'Dog-Camper Bulli an der Küste' },
+  leftTop: { src: '/images/fleet-bulli.jpg', alt: 'Dog-Camper Wohnmobil an der Küste' },
   leftBottom: { src: '/images/philosophy-dogs.jpg', alt: 'Hund im sonnigen Camper-Innenraum' },
-  centerTop: { src: '/images/live/pepper-3.png', alt: 'Dog-Camper Pepper am Strand' },
+  centerTop: { src: '/images/live/pepper-3.png', alt: 'Dog-Camper Einzelbetten am Strand' },
   centerBottom: { src: '/images/fleet-crossover.jpg', alt: 'Dog-Camper Crossover 4x4' },
   rightTop: { src: '/images/fleet-action-cross.jpg', alt: 'Dog-Camper Action Cross' },
   rightBottom: { src: '/images/live/crossover.png', alt: 'Dog-Camper Crossover Reisen am See' },
 };
 
+/**
+ * The hero's two actions.
+ *
+ * The section is three screens of pinned animation before any content, and
+ * it had nothing to click: the first thing a visitor who already wants to
+ * book could act on was a card roughly 5,500 px down. These are the two
+ * shortcuts past it — the date search and the fleet — and they route
+ * through Lenis like every other in-page jump on the site.
+ *
+ * The row sits in its own layer rather than inside the headline block,
+ * because the headline is deliberately gone within about 135 px of scroll
+ * and an action that disappears that fast is not an action.
+ */
+function HeroActions() {
+  return (
+    <div className="pointer-events-auto grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-2 sm:gap-3 w-full max-w-[390px] sm:max-w-none mx-auto px-2">
+      <button
+        type="button"
+        onClick={() => scrollToElement('verfuegbarkeit')}
+        className="tech-cta-primary tech-cta-square w-full sm:w-auto justify-center !h-10 sm:!h-[50px] !pl-2.5 sm:!pl-6 !pr-1.5 !gap-1.5 sm:!gap-3 !text-[10.5px] sm:!text-[14.5px] whitespace-nowrap"
+      >
+        <span>Verfügbarkeit prüfen</span>
+        <span className="tech-ci !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
+          <CalendarDays className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => scrollToElement('flotte')}
+        className="tech-cta-hero-ghost tech-cta-square w-full sm:w-auto justify-center !h-10 sm:!h-[50px] !px-2.5 sm:!px-6 !gap-1.5 sm:!gap-2.5 !text-[10.5px] sm:!text-sm whitespace-nowrap"
+      >
+        <span>Fahrzeuge ansehen</span>
+        <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+      </button>
+    </div>
+  );
+}
+
 export function HeroSection() {
   const { hero } = siteContent;
   const sectionRef = useRef(null);
+  const [videoFailed, setVideoFailed] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   // The bento grid behind the video is three columns from `md` up and a
@@ -32,24 +74,18 @@ export function HeroSection() {
     offset: ['start start', 'end end'],
   });
 
-  // 1. Minimal hero headline & bottom caption fade out immediately on scroll
-  const textOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
-  const textScale = useTransform(scrollYProgress, [0, 0.1], [1, 0.96]);
-
   // 2. Hero video container morphs from full-bleed 100vw x 100svh -> the exact
   //    centre bento cell. Below `md` that cell spans the full column, inset
   //    only by the grid's 1rem padding, so the video docks to the same edges
   //    the tiles above and below it use.
   const dockWidth = isGridWide ? '50vw' : 'calc(100vw - 2rem)';
-  const videoWidth = useTransform(scrollYProgress, [0.04, 0.46], ['100vw', dockWidth]);
-  const videoHeight = useTransform(scrollYProgress, [0.04, 0.46], ['100svh', '50svh']);
+  const videoWidth = useTransform(scrollYProgress, [0.07, 0.85], ['100vw', dockWidth]);
+  const videoHeight = useTransform(scrollYProgress, [0.07, 0.85], ['100svh', '50svh']);
 
-  // 3. Surrounding 3-column bento grid scales inward from outside the frame
-  const gridOpacity = useTransform(scrollYProgress, [0.1, 0.42], [0, 1]);
-  const gridScale = useTransform(scrollYProgress, [0.06, 0.46], [1.35, 1]);
+  // 3. Surrounding 3-column bento grid scales inward from outside the frame (always opacity 1)
+  const gridScale = useTransform(scrollYProgress, [0.05, 0.82], [1.28, 1]);
 
-  // 4. Full-height pitched-roof / chevron wipe curtain rises all the way over the bento grid
-  const chevronY = useTransform(scrollYProgress, [0.56, 0.9], ['100%', '0%']);
+
 
   if (prefersReducedMotion) {
     return (
@@ -72,19 +108,20 @@ export function HeroSection() {
           <p className="mt-6 font-spartan font-bold uppercase tracking-[0.12em] text-xs text-[#F4F2E6]/85">
             VOLL AUSGESTATTETE WOHNMOBILE FÜR DEN URLAUB MIT HUND — 0 € AUFPREIS.
           </p>
+
+          <div className="mt-8">
+            <HeroActions />
+          </div>
         </div>
       </section>
     );
   }
 
   return (
-    // The four beats are scrubbed against the stage's own length, so a
-    // shorter stage plays the identical sequence over less scrolling — a
-    // phone reaches the content in roughly two screens instead of three.
     <section
       id="top"
       ref={sectionRef}
-      className="relative h-[220vh] md:h-[260vh] lg:h-[300vh] w-full bg-[#172002]"
+      className="relative h-[160vh] md:h-[180vh] lg:h-[200vh] w-full bg-[#172002]"
     >
       {/* Sticky Viewport Stage */}
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center bg-[#172002]">
@@ -94,7 +131,7 @@ export function HeroSection() {
             is read from the same breakpoint, so it lands on those edges on
             every device. */}
         <motion.div
-          style={{ opacity: gridOpacity, scale: gridScale }}
+          style={{ scale: gridScale }}
           className="absolute inset-0 z-0 flex items-center justify-center p-4 pointer-events-none"
           aria-hidden="true"
         >
@@ -168,17 +205,32 @@ export function HeroSection() {
           style={{ width: videoWidth, height: videoHeight }}
           className="relative z-10 overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.65)] md:min-w-[300px]"
         >
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster={hero.posterSrc}
-            className="w-full h-full object-cover object-[70%_60%] sm:object-center"
-            aria-label="Cinematic Hintergrundvideo: Campingurlaub mit Hund"
-          >
-            <source src={hero.videoSrc} type="video/mp4" />
-          </video>
+          {/* The video is the one asset the hero cannot do without, so a
+              file the browser refuses to decode falls back to the poster
+              rather than leaving a black rectangle and an unhandled media
+              `error` event. `src` sits on the element instead of a
+              `<source>` child because a failing `<source>` reports to the
+              child, which does not bubble — on the element itself the
+              failure is catchable. */}
+          {videoFailed ? (
+            <img
+              src={hero.posterSrc}
+              alt="Dog-Camper Wohnmobil in der Natur"
+              className="w-full h-full object-cover object-[70%_60%] sm:object-center"
+            />
+          ) : (
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              poster={hero.posterSrc}
+              src={hero.videoSrc}
+              onError={() => setVideoFailed(true)}
+              className="w-full h-full object-cover object-[70%_60%] sm:object-center"
+              aria-label="Cinematic Hintergrundvideo: Campingurlaub mit Hund"
+            />
+          )}
 
           {/* Directional Dark-Olive Cinematic Scrim (like initial design) */}
           <div
@@ -196,11 +248,8 @@ export function HeroSection() {
           />
         </motion.div>
 
-        {/* Minimal XSHACK-Style Hero Typography (Headline centered, short caption at bottom) */}
-        <motion.div
-          style={{ opacity: textOpacity, scale: textScale }}
-          className="hero-type absolute inset-0 z-20 flex flex-col items-center justify-between pt-24 sm:pt-28 lg:pt-32 pb-10 sm:pb-8 px-4 sm:px-6 text-center pointer-events-none"
-        >
+        {/* Minimal XSHACK-Style Hero Typography (remains visible throughout scroll) */}
+        <div className="hero-type absolute inset-0 z-20 flex flex-col items-center justify-between pt-24 sm:pt-28 lg:pt-32 pb-10 sm:pb-8 px-4 sm:px-6 text-center pointer-events-none">
           <div />
 
           <h1 className="font-spartan font-extrabold uppercase text-white sm:text-7xl lg:text-[84px] leading-[0.94] tracking-tight max-w-4xl drop-shadow-[0_6px_28px_rgba(23,32,2,0.8)]">
@@ -216,34 +265,21 @@ export function HeroSection() {
             </span>
           </h1>
 
-          {/* The full sentence is a wall of caps on a phone, so the narrow
-              viewport gets the half that carries the offer. */}
-          <p className="font-spartan font-bold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-base sm:text-lg text-[#F4F2E6]/95 max-w-[22rem] sm:max-w-xl leading-snug">
-            {isPhone
-              ? 'WOHNMOBILE FÜR DEN URLAUB MIT HUND — VOLLAUSSTATTUNG OHNE AUFPREIS.'
-              : 'DOG-CAMPER IST IHRE WOHNMOBILVERMIETUNG FÜR DEN URLAUB MIT HUND — VOLLAUSSTATTUNG OHNE AUFPREIS.'}
-          </p>
-        </motion.div>
-
-        {/* Full-Height Curtain Wipe (straight horizontal edge sliding up over bento grid) */}
-        <motion.div
-          style={{ y: chevronY }}
-          className="absolute inset-0 z-30 pointer-events-none"
-        >
-          <div className="w-full h-full bg-[#384808] flex flex-col items-center justify-center px-5 sm:px-6 text-center">
-            <h2 className="font-spartan font-extrabold uppercase text-[1.9rem] xs:text-4xl sm:text-6xl lg:text-7xl text-[#A09048] leading-[0.98] sm:leading-[0.95] max-w-4xl mb-5 sm:mb-6">
-              REISEN AUF EURE ART.
-              <br />
-              HUNDE SIND EHRENGÄSTE.
-              <br />
-              FREIHEIT AB DER ERSTEN MINUTE.
-            </h2>
-            <p className="font-body text-[13px] sm:text-base text-[#F4F2E6]/85 max-w-xl leading-relaxed">
-              Seit 2015 am Niederrhein: Einsteigen, Leine einpacken und mit kompletter Hunde- &amp;
-              Campingausstattung direkt ins nächste Abenteuer starten.
+          <div className="w-full flex flex-col items-center gap-5 sm:gap-6">
+            {/* The full sentence is a wall of caps on a phone, so the narrow
+                viewport gets the half that carries the offer. */}
+            <p className="font-spartan font-bold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-base sm:text-lg text-[#F4F2E6]/95 max-w-[22rem] sm:max-w-xl leading-snug">
+              {isPhone
+                ? 'WOHNMOBILE FÜR DEN URLAUB MIT HUND — VOLLAUSSTATTUNG OHNE AUFPREIS.'
+                : 'DOG-CAMPER IST IHRE WOHNMOBILVERMIETUNG FÜR DEN URLAUB MIT HUND — VOLLAUSSTATTUNG OHNE AUFPREIS.'}
             </p>
+
+            <div className="w-full">
+              <HeroActions />
+            </div>
           </div>
-        </motion.div>
+        </div>
+
       </div>
     </section>
   );

@@ -7,21 +7,29 @@ import { siteContent } from '@/data/content';
 import { SectionIntro } from '@/components/motion/SectionIntro';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 
-export function PartnersSection() {
+/**
+ * `compact` trims the vertical rhythm for the one caller that pins this
+ * section inside a single viewport (the closing footer curtain), so the
+ * whole list clears the fold instead of being clipped.
+ */
+export function PartnersSection({ compact = false }) {
   const { partners, brand } = siteContent;
   const reduced = useReducedMotion();
 
   return (
     <section
       id="partner"
-      className="py-14 sm:py-20 lg:py-24 bg-white border-t border-[#A09048]/20 w-full"
+      className={`bg-white border-t border-[#A09048]/20 w-full ${
+        compact ? 'py-10' : 'py-14 sm:py-20 lg:py-24'
+      }`}
     >
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="max-w-2xl mb-10">
+        <div className={`max-w-2xl ${compact ? 'mb-6' : 'mb-10'}`}>
           <SectionIntro tag={partners.tag} Icon={Handshake} headline={partners.headline} />
         </div>
 
-        <div className="grid grid-cols-1 gap-6">
+        {/* Single-column stacked partner cards */}
+        <div className="grid grid-cols-1 gap-6 items-start">
           {partners.items.map((partner, idx) => (
             <motion.article
               key={partner.name}
@@ -29,7 +37,9 @@ export function PartnersSection() {
               whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, delay: idx * 0.08, ease: EASE_CINE }}
-              className="bg-[#F4F2E6] border border-[#A09048]/35 p-5 sm:p-9 flex flex-col justify-between gap-5 sm:gap-6"
+              className={`bg-[#F4F2E6] border border-[#A09048]/35 h-full flex flex-col justify-between ${
+                compact ? 'p-5 sm:p-6 gap-4' : 'p-5 sm:p-9 gap-5 sm:gap-6'
+              }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-white border border-[#A09048]/40 flex items-center justify-center shrink-0 shadow-sm">
@@ -65,9 +75,9 @@ export function PartnersSection() {
                   {partner.phone && (
                     <a
                       href={partner.phoneHref}
-                      className="inline-flex items-center gap-2 h-10 px-4 bg-white border border-[#A09048]/40 text-[#384808] hover:bg-[#384808] hover:text-white font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
+                      className="group inline-flex items-center gap-2 h-10 px-4 bg-white border border-[#A09048]/40 text-[#384808] hover:bg-[#384808] hover:text-white font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
                     >
-                      <Phone className="w-3.5 h-3.5 text-[#A09048]" />
+                      <Phone className="w-3.5 h-3.5 text-[#A09048] group-hover:text-white transition-colors" />
                       <span>{partner.phone}</span>
                     </a>
                   )}

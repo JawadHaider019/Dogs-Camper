@@ -2,14 +2,27 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { siteContent } from '@/data/content';
 import { scrollToElement } from '@/lib/scrollTo';
+import { EASE_CINE } from '@/components/motion/Cinematic';
 
 export function Footer() {
   const { brand, company, navigation } = siteContent;
   const navLinks = navigation.links.filter((item) => item.id !== 'top');
   const currentYear = new Date().getFullYear();
+  const reduced = useReducedMotion();
+
+  const reveal = (delay = 0) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 24 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.05 },
+          transition: { duration: 0.6, delay, ease: EASE_CINE },
+        };
 
   return (
     <footer className="relative z-10 bg-[#172002] text-[#F4F2E6]/85 border-t border-[#A09048]/45 shadow-[0_-30px_80px_rgba(23,32,2,0.45)] overflow-hidden cine-grain cine-grain-light">
@@ -17,7 +30,7 @@ export function Footer() {
         {/* Main 4-Column Detailed Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-10 sm:pb-12 border-b border-[#A09048]/25">
           {/* Col 1: Brand & Story */}
-          <div className="lg:col-span-4 space-y-4">
+          <motion.div {...reveal(0)} className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-4">
               <a
                 href="#top"
@@ -48,10 +61,10 @@ export function Footer() {
               Wohnmobilvermietung wo Hunde zuhause sind — seit {company.founded} am Niederrhein.{' '}
               {company.team}.
             </p>
-          </div>
+          </motion.div>
 
           {/* Col 2: Navigation (Single Column) */}
-          <div className="lg:col-span-3 space-y-4">
+          <motion.div {...reveal(0.08)} className="lg:col-span-3 space-y-4">
             <h3 className="font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-[#A09048] m-0">
               Navigation
             </h3>
@@ -70,10 +83,10 @@ export function Footer() {
                 </a>
               ))}
             </nav>
-          </div>
+          </motion.div>
 
           {/* Col 3: Kontakt & Standort */}
-          <div className="lg:col-span-3 space-y-4">
+          <motion.div {...reveal(0.16)} className="lg:col-span-3 space-y-4">
             <h3 className="font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-[#A09048] m-0">
               Kontakt &amp; Standort
             </h3>
@@ -121,10 +134,10 @@ export function Footer() {
                 </a>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Col 4: Rechtliches */}
-          <div className="lg:col-span-2 flex flex-col items-start gap-6">
+          <motion.div {...reveal(0.24)} className="lg:col-span-2 flex flex-col items-start gap-6">
             <div className="space-y-3 text-left">
               <h3 className="font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-[#A09048] m-0">
                 Rechtliches
@@ -144,15 +157,18 @@ export function Footer() {
                 </Link>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Bottom Copyright Bar with Dynamic Current Year */}
-        <div className="pt-6 flex items-center justify-start text-left text-xs text-[#F4F2E6]/65">
+        <motion.div
+          {...reveal(0.28)}
+          className="pt-6 flex items-center justify-start text-left text-xs text-[#F4F2E6]/65"
+        >
           <p className="m-0 lg:whitespace-nowrap">
             © {currentYear} {company.name} — {company.legalName}. Alle Rechte vorbehalten.
           </p>
-        </div>
+        </motion.div>
       </div>
     </footer>
   );
