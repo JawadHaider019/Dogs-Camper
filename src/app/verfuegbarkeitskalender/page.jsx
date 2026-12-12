@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, CalendarDays, PawPrint, ShieldCheck } from 'lucide-react';
@@ -14,9 +14,21 @@ import { RENTAL_OVERVIEW_WIDGET_URL, vehiclePagesData } from '@/data/pages';
 
 export default function VerfuegbarkeitskalenderPage() {
   const reduced = useReducedMotion();
+  const [vehicles, setVehicles] = useState(vehiclePagesData);
   const [activeFilter, setActiveFilter] = useState('all');
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/cms')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.vehicles)) {
+          setVehicles(d.vehicles.filter((v) => v.visible !== false));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const openInquiry = (vehicleTitle = null) => {
     setSelectedVehicle(vehicleTitle);
@@ -25,8 +37,8 @@ export default function VerfuegbarkeitskalenderPage() {
 
   const visibleVehicles =
     activeFilter === 'all'
-      ? vehiclePagesData
-      : vehiclePagesData.filter((v) => v.id === activeFilter);
+      ? vehicles
+      : vehicles.filter((v) => v.id === activeFilter);
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-white">
@@ -37,12 +49,12 @@ export default function VerfuegbarkeitskalenderPage() {
           badge="Verfügbarkeit"
           Icon={CalendarDays}
           currentLabel="Verfügbarkeitskalender"
-          bgImage="/images/fleet-bulli.jpg"
+          bgImage="/images/fleet-einzelbetten-1.jpg"
           title="Verfügbarkeitskalender aller Fahrzeuge"
           subtitle="Prüft freie Reisezeiträume in der Gesamtübersicht oder direkt im Kalender Eures gewünschten Dog-Campers — Hunde reisen bei uns immer kostenlos mit."
           quickLinks={[
             { label: 'Gesamtübersicht', href: '#gesamtuebersicht' },
-            ...vehiclePagesData.map((v) => ({
+            ...vehicles.map((v) => ({
               label: v.shortTitle,
               href: `#kalender-${v.id}`,
             })),
@@ -108,9 +120,9 @@ export default function VerfuegbarkeitskalenderPage() {
                       : 'bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#A09048]/25'
                   }`}
                 >
-                  Alle ({vehiclePagesData.length})
+                  Alle ({vehicles.length})
                 </button>
-                {vehiclePagesData.map((v) => (
+                {vehicles.map((v) => (
                   <button
                     key={v.id}
                     type="button"

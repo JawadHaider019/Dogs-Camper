@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
@@ -43,13 +43,25 @@ const feeIcons = {
 
 export default function PreisePage() {
   const reduced = useReducedMotion();
+  const [pricing, setPricing] = useState(pricingPageData);
   const [activeSeasonId, setActiveSeasonId] = useState(pricingPageData.seasons[0].id);
   const [openConditionId, setOpenConditionId] = useState(pricingPageData.conditions[0].id);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
 
+  useEffect(() => {
+    fetch('/api/cms')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.pricing?.vehicleRates) {
+          setPricing((prev) => ({ ...prev, ...d.pricing }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const activeSeason =
-    pricingPageData.seasons.find((s) => s.id === activeSeasonId) ?? pricingPageData.seasons[0];
+    pricing.seasons.find((s) => s.id === activeSeasonId) ?? pricing.seasons[0];
   const SeasonIcon = seasonIcons[activeSeason.id] ?? Sun;
 
   const openInquiry = (vehicleName = null) => {
@@ -64,7 +76,7 @@ export default function PreisePage() {
       <main className="flex-1 w-full">
         <SubpageHeader
           currentLabel="Preise"
-          bgImage="/images/fleet-pepper.jpg"
+          bgImage="/images/fleet-einzelbetten-1.jpg"
           title="Preise & Mietbedingungen"
           subtitle="Ein Preis, volle Planungssicherheit: Ganzjährige Festpreise in allen vier Saisonzeiträumen — ohne versteckte Haustiergebühren."
           quickLinks={[
@@ -181,7 +193,7 @@ export default function PreisePage() {
                   </div>
 
                   <div className="divide-y divide-[#F4F2E6]">
-                    {pricingPageData.vehicleRates.map((rate, i) => (
+                    {pricing.vehicleRates.map((rate, i) => (
                       <motion.div
                         key={rate.name}
                         initial={reduced ? false : { opacity: 0, x: 14 }}
@@ -309,14 +321,15 @@ export default function PreisePage() {
                   <span className="px-4 py-2 bg-[#384808] border border-[#A09048]/50 font-spartan font-extrabold text-sm text-[#A09048]">
                     Kosten: {pricingPageData.protection.priceNote}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openInquiry('Urlaubsschutzbrief Beratung')}
-                    className="inline-flex items-center gap-2 h-11 px-6 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                  <a
+                    href={pricingPageData.protection.ergoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 h-11 px-6 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors no-underline"
                   >
-                    <span>Sprechen Sie uns darauf an</span>
+                    <span>Jetzt vorsorgen &amp; Schutz abschließen</span>
                     <ArrowRight className="w-4 h-4" />
-                  </button>
+                  </a>
                 </div>
               </motion.div>
 

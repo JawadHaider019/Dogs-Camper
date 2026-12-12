@@ -9,9 +9,9 @@ import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
 const bentoTiles = {
-  leftTop: { src: '/images/fleet-bulli.jpg', alt: 'Dog-Camper Wohnmobil an der Küste' },
+  leftTop: { src: '/images/fleet-einzelbetten-1.jpg', alt: 'Dog-Camper Wohnmobil an der Küste' },
   leftBottom: { src: '/images/philosophy-dogs.jpg', alt: 'Hund im sonnigen Camper-Innenraum' },
-  centerTop: { src: '/images/live/pepper-3.png', alt: 'Dog-Camper Einzelbetten am Strand' },
+  centerTop: { src: '/images/live/einzelbetten-2.png', alt: 'Dog-Camper Einzelbetten am Strand' },
   centerBottom: { src: '/images/fleet-crossover.jpg', alt: 'Dog-Camper Crossover 4x4' },
   rightTop: { src: '/images/fleet-action-cross.jpg', alt: 'Dog-Camper Action Cross' },
   rightBottom: { src: '/images/live/crossover.png', alt: 'Dog-Camper Crossover Reisen am See' },

@@ -1,5 +1,6 @@
 import { Anton, DM_Sans, League_Spartan } from 'next/font/google';
 import { MotionProvider } from '@/components/MotionProvider';
+import { HashBangHandler } from '@/components/HashBangHandler';
 import './globals.css';
 
 const dmSans = DM_Sans({
@@ -40,10 +41,10 @@ export const metadata = {
     'Wohnmobilvermietung Düsseldorf',
     'Camper mieten mit Hund NRW',
   ],
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots:
+    process.env.NEXT_PUBLIC_SITE_NOINDEX === 'true'
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
   alternates: {
     canonical: 'https://dog-camper.de/',
   },
@@ -129,6 +130,7 @@ export default function RootLayout({ children }) {
         >
           Zum Hauptinhalt springen
         </a>
+        <HashBangHandler />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

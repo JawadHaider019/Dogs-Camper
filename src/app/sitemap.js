@@ -1,10 +1,13 @@
-export const dynamic = 'force-static';
+import { readCmsData } from '@/lib/cms';
+
+export const dynamic = 'force-dynamic';
 
 export default function sitemap() {
   const baseUrl = 'https://dog-camper.de';
   const lastModified = new Date();
+  const cms = readCmsData();
 
-  return [
+  const staticRoutes = [
     {
       url: `${baseUrl}/`,
       lastModified,
@@ -30,6 +33,12 @@ export default function sitemap() {
       priority: 0.85,
     },
     {
+      url: `${baseUrl}/blog`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
       url: `${baseUrl}/impressum`,
       lastModified,
       changeFrequency: 'yearly',
@@ -42,4 +51,15 @@ export default function sitemap() {
       priority: 0.3,
     },
   ];
+
+  const blogRoutes = (cms.blogPosts || [])
+    .filter((p) => p.published && p.slug)
+    .map((post) => ({
+      url: `${baseUrl}/blog/${post.slug}`,
+      lastModified: post.date ? new Date(post.date) : lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    }));
+
+  return [...staticRoutes, ...blogRoutes];
 }

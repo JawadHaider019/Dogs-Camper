@@ -327,12 +327,11 @@ export const pricingPageData = {
     },
   ],
   vehicleRates: [
-    { name: 'Dog-Camper Pepper 1', price: '149,- €', note: 'Klasse B (3,5 t)' },
-    { name: 'Dog-Camper Pepper 2', price: '149,- €', note: 'Klasse B (3,5 t)' },
-    { name: 'Dog-Camper Pepper 3', price: '149,- €', note: 'Klasse B (3,5 t)' },
-    { name: 'Dog-Camper Bulli', price: '149,- €', note: 'Klasse B (3,5 t)' },
+    { name: 'Dog-Camper Einzelbetten 1', price: '149,- €', note: 'Klasse B (3,5 t)' },
+    { name: 'Dog-Camper Einzelbetten 2', price: '149,- €', note: 'Klasse B (3,5 t)' },
+    { name: 'Dog-Camper Action Cross', price: '99,- €', note: 'Neu ab Januar 2027' },
     { name: 'Dog-Camper Wohnwagen', price: '89,- €', note: 'ab 14 Tage' },
-    { name: 'Dog-Camper Crossover', price: '219,- €', note: 'Allrad • Klasse C1' },
+    { name: 'Dog-Camper Crossover Allrad', price: '219,- €', note: 'Allrad • Klasse C1' },
   ],
   fees: [
     {
@@ -354,7 +353,7 @@ export const pricingPageData = {
       title: 'Kaution & Selbstbehalt',
       price: '1.500,- €',
       subPrice: 'Crossover Kaution: 2.500,- €',
-      desc: 'Die Kaution wird bargeldlos bis spätestens 7 Tage vor Abreise überwiesen und nach schadenfreier Rückkehr zurückerstattet. Voll- & Teilkasko: 1.500,- € Selbstbehalt.',
+      desc: 'Die Kaution wird bargeldlos bis spätestens 7 Tage vor Abreise überwiesen und nach schadenfreier Rückkehr zurückerstattet. Teilkasko: 1.500,- € Selbstbehalt (Crossover Vollkasko: 2.500,- € Selbstbehalt).',
     },
     {
       id: 'mileage',
@@ -368,6 +367,8 @@ export const pricingPageData = {
     badge: 'Empfehlung für Eure Reise',
     title: 'Urlaubsschutzbrief & ERGO Reiseversicherung',
     priceNote: 'ca. 13,00 € / Tag',
+    ergoUrl:
+      'https://www.reiseversicherung.de/baRuntime/start?agency=030624000000&ba=CDW-Caravan&confirmationtarget=Info@Caravan-Vermieter-Bund.de&confirmationtype=emailplaintext&agent=CVBDog-Camper',
     intro:
       'Wir empfehlen einen zusätzlichen Urlaubsschutzbrief, den wir gerne für Sie abschließen. Damit Sie vor, während und ggf. auch nach Ihrer Reise gut geschützt unterwegs sind, empfehlen wir Ihnen den Camping-Reiseschutz unseres Partners ERGO Reiseversicherung, dem Marktführer unter den Reiseversicherern in Deutschland.',
     benefits: [
@@ -392,7 +393,7 @@ export const pricingPageData = {
       title: 'Versicherung des Dog-Campers',
       paragraphs: [
         'Der Dog-Camper ist von uns als Selbstfahrervermietfahrzeug versichert und hat die folgende Deckung:',
-        'Haftpflicht: 100 Mio. € Deckung • Vollkasko: 1.500 € SB, Teilkasko 500 € SB (auch bei Elementarschäden) • Fahrerschutz-Versicherung • Spezial-Reisemobil-Schutzbrief.',
+        'Haftpflicht: 100 Mio. € Deckung • Teilkasko: 1.500 € SB für alle Fahrzeuge (auch bei Elementarschäden) • Vollkasko: 2.500 € SB ausschließlich beim Dog-Camper Crossover Allrad • Fahrerschutz-Versicherung • Spezial-Reisemobil-Schutzbrief.',
         'Wir empfehlen unbedingt den Abschluss eines Urlaubsschutzbriefes (siehe oben).',
       ],
     },

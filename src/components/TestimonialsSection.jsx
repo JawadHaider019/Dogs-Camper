@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useSpring, useTransform, useReducedMotion } from 'motion/react';
 import { Quote } from 'lucide-react';
 import { siteContent } from '@/data/content';
@@ -33,7 +33,19 @@ export function TestimonialsSection() {
   const markY = useTransform(smooth, [0, 1], [90, -90]);
   const markOpacity = useTransform(smooth, [0, 0.35, 0.75, 1], [0, 0.06, 0.06, 0]);
 
-  const items = testimonials.items;
+  const [items, setItems] = useState(testimonials.items);
+
+  useEffect(() => {
+    fetch('/api/cms')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.reviews) && d.reviews.length > 0) {
+          setItems(d.reviews);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const mid = (items.length - 1) / 2;
   // The three cards are a row from `md` up and a stack below it.
   const isRow = useMediaQuery('(min-width: 768px)');

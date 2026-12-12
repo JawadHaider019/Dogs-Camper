@@ -47,6 +47,7 @@ export const siteContent = {
       { id: 'warum', label: 'Warum?' },
       { id: 'preise', label: 'Preise', href: '/preise', hideOnRoutes: ['/preise'] },
       { id: 'kundenstimmen', label: 'Kundenstimmen' },
+      { id: 'blog', label: 'Blog', href: '/blog', hideOnRoutes: ['/blog'] },
       { id: 'kontakt', label: 'Kontakt' },
     ],
   },
@@ -137,7 +138,7 @@ export const siteContent = {
     categories: ['Alle', 'Wohnmobile', 'Allrad 4x4', 'Wohnwagen'],
     vehicles: [
       {
-        id: 'pepper-3',
+        id: 'einzelbetten-1',
         shortTab: 'Einzelbetten 1',
         name: 'Dog-Camper Einzelbetten 1 mit Klima',
         subtitle: 'Dog-Camper Einzelbetten 1 mit Klimaanlage',
@@ -147,7 +148,7 @@ export const siteContent = {
         license: 'Klasse B (3,5 t)',
         sleeps: '2 Personen & Hund',
         dogs: 'Hund kostenlos',
-        image: '/images/live/pepper-3.png',
+        image: '/images/live/einzelbetten-2.png',
         description:
           'Der teilintegrierte Wohnmobil-Klassiker mit Einzelbetten, Garage & Standklimaanlage',
         comfortHeading: 'Mehr Komfort für Mensch & Hund',
@@ -169,7 +170,7 @@ export const siteContent = {
         galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
       },
       {
-        id: 'pepper-1',
+        id: 'einzelbetten-2',
         shortTab: 'Einzelbetten 2',
         name: 'Dog-Camper Einzelbetten 2 mit Klima',
         subtitle: 'Dog-Camper Einzelbetten 2',
@@ -179,7 +180,7 @@ export const siteContent = {
         license: 'Klasse B (3,5 t)',
         sleeps: '2 Personen & Hund',
         dogs: 'Hund kostenlos',
-        image: '/images/live/pepper-1.jpg',
+        image: '/images/live/einzelbetten-1.jpg',
         description:
           'Der teilintegrierte Wohnmobil-Klassiker mit Einzelbetten, Garage & optionaler Klimaanlage',
         comfortHeading: 'Mehr Komfort für Mensch & Hund',
@@ -444,10 +445,10 @@ export const siteContent = {
       },
     ],
     galleryTags: [
-      { label: 'Fahrzeugverkauf', image: '/images/fleet-pepper.jpg' },
+      { label: 'Fahrzeugverkauf', image: '/images/fleet-einzelbetten-1.jpg' },
       { label: 'Fellnasenposing', image: '/images/philosophy-dogs.jpg' },
       { label: 'Crossover Reisen', image: '/images/fleet-crossover.jpg' },
-      { label: 'Dog-Camper-Station', image: '/images/fleet-bulli.jpg' },
+      { label: 'Dog-Camper-Station', image: '/images/live/station.png' },
     ],
   },
   addons: {
@@ -535,7 +536,8 @@ export const siteContent = {
       {
         title: 'Versicherung & Fahrer',
         items: [
-          'Haftpflicht (100 Mio. €), Vollkasko (1.500 € SB), Teilkasko (500 € SB)',
+          'Haftpflicht (100 Mio. €), Teilkasko (1.500 € SB für alle Fahrzeuge)',
+          'Vollkasko (2.500 € SB ausschließlich beim Dog-Camper Crossover Allrad)',
           'Inklusive Fahrerschutz & Spezial-Reisemobil-Schutzbrief',
           'Optional: ERGO Camping-Reiseschutz (ca. 13,- € / Tag, SB-Reduzierung auf 200 / 250 €)',
           'Mindestalter 25 Jahre & mind. 5 Jahre Führerscheinbesitz • Nichtraucherfahrzeuge',
@@ -562,7 +564,7 @@ export const siteContent = {
         name: 'Laga Reisemobile',
         image: '/images/laga-reisemobile.jpg',
         subtitle: '',
-        desc: 'I am text block. Click edit button to change this text. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus, luctus nec ullamcorper mattis, pulvinar dapibus leo.',
+        desc: 'Partnerbetrieb für Reisemobile und Serviceangebote rund um Ihr Fahrzeug.',
       },
     ],
   },

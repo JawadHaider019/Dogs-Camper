@@ -363,9 +363,21 @@ function VehicleShowcaseCard({ vehicle, index, onInquire, onOpenLightbox }) {
 
 export default function FahrzeugvorstellungPage() {
   const reduced = useReducedMotion();
+  const [vehicles, setVehicles] = useState(vehiclePagesData);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [lightbox, setLightbox] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/cms')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.vehicles)) {
+          setVehicles(d.vehicles.filter((v) => v.visible !== false));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -391,7 +403,7 @@ export default function FahrzeugvorstellungPage() {
           bgImage="/images/fleet-crossover.jpg"
           title="Unsere Dog-Camper im Detail"
           subtitle="Entdeckt alle fünf Fahrzeuge mit vollständiger Ausstattung, Grundrissen, Innenraumfotos, Hundeausstattung und direkter Verfügbarkeitsprüfung."
-          quickLinks={vehiclePagesData.map((v) => ({
+          quickLinks={vehicles.map((v) => ({
             label: v.shortTitle,
             href: `#${v.id}`,
           }))}
@@ -399,7 +411,7 @@ export default function FahrzeugvorstellungPage() {
 
         <section className="py-14 sm:py-20">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12 sm:space-y-16">
-            {vehiclePagesData.map((vehicle, idx) => (
+            {vehicles.map((vehicle, idx) => (
               <VehicleShowcaseCard
                 key={vehicle.id}
                 vehicle={vehicle}
