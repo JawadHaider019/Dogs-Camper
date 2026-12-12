@@ -18,6 +18,21 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Keine Datei gewählt.' }, { status: 400 });
     }
 
+    const MAX_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_BYTES) {
+      return NextResponse.json(
+        { error: 'Bild ist zu groß (maximal 10 MB erlaubt).' },
+        { status: 413 },
+      );
+    }
+
+    if (file.type && !file.type.startsWith('image/')) {
+      return NextResponse.json(
+        { error: 'Nur Bilddateien sind erlaubt.' },
+        { status: 400 },
+      );
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
