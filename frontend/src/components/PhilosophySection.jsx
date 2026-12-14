@@ -8,6 +8,7 @@ import {
   Car,
   Clock,
   Compass,
+  FileEdit,
   HeartHandshake,
   Mail,
   MapPin,
@@ -69,10 +70,43 @@ const sixPoints = [
   },
 ];
 
-export function PhilosophySection() {
+export function PhilosophySection({ adminPreview = false, onEditPart } = {}) {
   const reduced = useReducedMotion();
   const isDesktop = useIsDesktop();
-  const { welcome, resale } = useSiteContent();
+  const { welcome, resale, company } = useSiteContent();
+
+  const regionCitiesList = String(welcome.regionCitiesText || '')
+    .split(/[\n,]+/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const citiesToRender = regionCitiesList.length > 0 ? regionCitiesList : regionCities;
+
+  const nrwPoints = [
+    { Icon: MapPin, title: welcome.nrwPoint1Title || sixPoints[0].title, desc: welcome.nrwPoint1Desc || sixPoints[0].desc },
+    { Icon: Clock, title: welcome.nrwPoint2Title || sixPoints[1].title, desc: welcome.nrwPoint2Desc || sixPoints[1].desc },
+    { Icon: PackageCheck, title: welcome.nrwPoint3Title || sixPoints[2].title, desc: welcome.nrwPoint3Desc || sixPoints[2].desc },
+    { Icon: Car, title: welcome.nrwPoint4Title || sixPoints[3].title, desc: welcome.nrwPoint4Desc || sixPoints[3].desc },
+    { Icon: Award, title: welcome.nrwPoint5Title || sixPoints[4].title, desc: welcome.nrwPoint5Desc || sixPoints[4].desc },
+    { Icon: Compass, title: welcome.nrwPoint6Title || sixPoints[5].title, desc: welcome.nrwPoint6Desc || sixPoints[5].desc },
+  ];
+
+  const renderPartEditButton = (partId, label) => {
+    if (!adminPreview || !onEditPart) return null;
+    return (
+      <div className="pointer-events-auto absolute top-4 right-4 z-30">
+        <button
+          type="button"
+          onClick={() => onEditPart(partId)}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#242E05]/95 hover:bg-[#384808] text-white border border-[#A09048] shadow-2xl backdrop-blur-md font-spartan font-extrabold text-xs uppercase tracking-wider transition-all hover:scale-105 cursor-pointer"
+        >
+          <span className="w-5 h-5 rounded-full bg-[#889028] text-white flex items-center justify-center shrink-0">
+            <FileEdit className="w-3 h-3" />
+          </span>
+          <span>{label}</span>
+        </button>
+      </div>
+    );
+  };
 
   // Sequence 1 refs & scroll-scrubbed parallax
   const seq1Ref = useRef(null);
@@ -128,8 +162,9 @@ export function PhilosophySection() {
          ===================================================================== */}
       <div
         ref={seq1Ref}
-        className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
+        className="relative max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
       >
+        {renderPartEditButton('philosophy_part1', 'Teil 1: Willkommen bearbeiten')}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left: Welcome & Core Value */}
           <div className="lg:col-span-7 space-y-10">
@@ -213,7 +248,7 @@ export function PhilosophySection() {
               <div className="flex items-center gap-3 mb-2">
                 <span className="h-px flex-1 bg-[#A09048]/45" />
                 <figcaption className="font-spartan font-extrabold uppercase text-xs tracking-[0.14em] text-[#384808]">
-                  Fahrzeugverkauf
+                  {welcome.verkaufLabel || 'Fahrzeugverkauf'}
                 </figcaption>
                 <span className="h-px flex-1 bg-[#A09048]/45" />
               </div>
@@ -234,7 +269,7 @@ export function PhilosophySection() {
               <div className="flex items-center gap-3 mb-2">
                 <span className="h-px flex-1 bg-[#A09048]/45" />
                 <figcaption className="font-spartan font-extrabold uppercase text-xs tracking-[0.14em] text-[#384808]">
-                  Fellnasenposing
+                  {welcome.fellnasenLabel || 'Fellnasenposing'}
                 </figcaption>
                 <span className="h-px flex-1 bg-[#A09048]/45" />
               </div>
@@ -258,6 +293,7 @@ export function PhilosophySection() {
           SEQUENCE 2: #172002 Bento Stage (Neu ab 2027 & Crossover Reisen)
          ===================================================================== */}
       <div className="relative py-20 sm:py-24 bg-[#172002] text-white border-y border-[#A09048]/30 overflow-hidden">
+        {renderPartEditButton('philosophy_part2', 'Teil 2: 2027-Modelle bearbeiten')}
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Left Bento Card: Neu ab 2027 + Action Cross Image with Overlay Copy */}
@@ -298,7 +334,7 @@ export function PhilosophySection() {
                 transition={{ duration: 0.55, delay: 0.2, ease: EASE_CINE }}
                 className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]"
               >
-                Neu ab 2027
+                {welcome.neu2027Badge || 'Neu ab 2027'}
               </motion.span>
               <motion.div
                 initial={reduced ? false : { opacity: 0, y: 16 }}
@@ -308,7 +344,7 @@ export function PhilosophySection() {
                 className="relative z-10 p-7 sm:p-9"
               >
                 <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
-                  Neu ab 2027 :
+                  {welcome.neu2027Label || 'Neu ab 2027 :'}
                 </span>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
                   {welcome.neu2027Text}
@@ -364,7 +400,7 @@ export function PhilosophySection() {
                 transition={{ duration: 0.55, delay: 0.32, ease: EASE_CINE }}
                 className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#384808] border border-[#A09048]/60 text-[#F4F2E6] font-spartan font-extrabold text-xs uppercase tracking-[0.14em]"
               >
-                Crossover Reisen
+                {welcome.crossover2027Badge || 'Crossover Reisen'}
               </motion.span>
               <motion.div
                 initial={reduced ? false : { opacity: 0, y: 16 }}
@@ -374,7 +410,7 @@ export function PhilosophySection() {
                 className="relative z-10 p-7 sm:p-9"
               >
                 <span className="inline-block font-spartan font-extrabold text-xs uppercase tracking-[0.14em] text-white mb-2">
-                  Auch in 2027 :
+                  {welcome.crossover2027Label || 'Auch in 2027 :'}
                 </span>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
                   {welcome.crossover2027Text}
@@ -401,8 +437,9 @@ export function PhilosophySection() {
       <div
         id="warum"
         ref={seq3Ref}
-        className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
+        className="relative max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
       >
+        {renderPartEditButton('philosophy_part3', 'Teil 3: Region & Abverkauf bearbeiten')}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch mb-8">
           {/* Left: Region + Das zeichnet aus + Booking Strip */}
           <div className="lg:col-span-7 flex flex-col gap-6">
@@ -412,13 +449,13 @@ export function PhilosophySection() {
             >
               <div className="inline-flex items-center gap-2 text-xs font-spartan font-bold uppercase tracking-[0.14em] text-[#889028]">
                 <MapPin className="w-4 h-4" />
-                <span>Du findest uns in der Region</span>
+                <span>{welcome.regionTag}</span>
               </div>
               <h3 className="font-spartan font-extrabold uppercase text-2xl sm:text-3xl text-[#384808] leading-tight">
-                Wohnmobilvermietung am Niederrhein &amp; im Großraum Düsseldorf
+                {welcome.regionHeadline}
               </h3>
               <div className="flex flex-wrap gap-2">
-                {regionCities.map((city) => (
+                {citiesToRender.map((city) => (
                   <span
                     key={city}
                     className="px-3 py-1 bg-white border border-[#A09048]/30 text-xs font-spartan font-bold text-[#384808] transition-colors hover:bg-[#384808] hover:text-white"
@@ -428,7 +465,7 @@ export function PhilosophySection() {
                 ))}
               </div>
               <p className="font-body text-sm sm:text-base text-[#585828]">
-                Ideal gelegen für deine Reise mit Hund – egal ob Kurztrip oder längere Auszeit.
+                {welcome.regionDesc}
               </p>
             </motion.div>
 
@@ -438,54 +475,54 @@ export function PhilosophySection() {
             >
               <div className="space-y-4">
                 <h3 className="font-spartan font-extrabold uppercase text-xl sm:text-2xl text-[#384808]">
-                  Das zeichnet Dog-Camper aus
+                  {welcome.highlightsHeadline}
                 </h3>
                 <ul className="space-y-3 m-0 p-0 list-none font-body text-sm sm:text-base text-[#384808]">
                   <li className="flex items-center gap-3">
                     <PawPrint className="w-4 h-4 text-[#889028] shrink-0" />
-                    <span>Hundefreundliche Wohnmobilvermietung ohne Zusatzkosten</span>
+                    <span>{welcome.highlight1}</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <Sparkles className="w-4 h-4 text-[#889028] shrink-0" />
-                    <span>Moderne, gepflegte &amp; komplett ausgestattete Fahrzeuge</span>
+                    <span>{welcome.highlight2}</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <HeartHandshake className="w-4 h-4 text-[#889028] shrink-0" />
-                    <span>Persönliche Beratung &amp; langjährige Erfahrung</span>
+                    <span>{welcome.highlight3}</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <Car className="w-4 h-4 text-[#A09048] shrink-0" />
-                    <span>Die Einzelbetten-Modelle sind fahrbar mit Führerscheinklasse B (3,5 t)</span>
+                    <span>{welcome.highlight4}</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <ShieldCheck className="w-4 h-4 text-[#A09048] shrink-0" />
-                    <span>Der Crossover ist fahrbar mit Führerscheinklasse bis C1 (7,5 t )</span>
+                    <span>{welcome.highlight5}</span>
                   </li>
                 </ul>
               </div>
 
               <div className="pt-5 border-t border-[#F4F2E6] space-y-3">
                 <h4 className="font-spartan font-extrabold text-base sm:text-lg text-[#384808]">
-                  Jetzt Wohnmobil mieten oder Camper kaufen bei Dog-Camper
+                  {welcome.ctaHeadline}
                 </h4>
                 <div className="flex flex-wrap gap-2.5 text-xs font-semibold">
                   <a
-                    href="mailto:MietMich@Dog-Camper.de"
+                    href={`mailto:${company.email}`}
                     className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
                   >
                     <Mail className="w-3.5 h-3.5 text-[#A09048] group-hover:text-white transition-colors" />
-                    <span>E-Mail: MietMich@Dog-Camper.de</span>
+                    <span>E-Mail: {company.email}</span>
                   </a>
                   <a
-                    href="tel:+491722111189"
+                    href={company.phoneHref}
                     className="group inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] hover:bg-[#384808] hover:text-white transition-colors no-underline"
                   >
                     <Phone className="w-3.5 h-3.5 text-[#A09048] group-hover:text-white transition-colors" />
-                    <span>Telefon: 0172 – 21 111 89</span>
+                    <span>Telefon: {company.phoneDisplay}</span>
                   </a>
                 </div>
                 <p className="font-spartan font-bold text-xs uppercase tracking-[0.14em] text-[#889028]">
-                  Dog-Camper – hier beginnt eure Traumreise mit Hund.
+                  {welcome.ctaClosing}
                 </p>
               </div>
             </motion.div>
@@ -514,20 +551,18 @@ export function PhilosophySection() {
               <div className="cine-sweep" aria-hidden="true" />
 
               <figcaption className="absolute top-5 left-5 z-10 px-3.5 py-1 bg-[#172002]/80 backdrop-blur-md border border-[#A09048]/50 font-spartan font-extrabold uppercase text-xs tracking-[0.14em] text-[#F4F2E6]">
-                Dog-Camper-Station
+                {resale.badge || 'Dog-Camper-Station'}
               </figcaption>
 
               <div className="relative z-10 p-7 sm:p-8 space-y-3">
                 <h3 className="font-spartan font-extrabold uppercase text-xl sm:text-2xl text-white leading-tight">
-                  Jetzt aktuell: Abverkauf unserer Dog-Camper Wohnmobile
+                  {resale.headline}
                 </h3>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
-                  Du möchtest nicht mieten, sondern einen erfahrenen CamperVan kaufen? Dann ist
-                  jetzt der perfekte Zeitpunkt.
+                  {resale.desc}
                 </p>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/90 leading-relaxed">
-                  Wir verkaufen unsere gepflegten Dog-Camper Fahrzeuge aus der Vermietflotte –
-                  selbstverständlich vollständig ausgestattet und sofort einsatzbereit.
+                  {resale.desc2}
                 </p>
               </div>
             </motion.figure>
@@ -536,9 +571,9 @@ export function PhilosophySection() {
 
         {/* ---- 6-Point Staggered Grid (3x2) with Content-Matched Icons ---- */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sixPoints.map(({ Icon, title, desc }, idx) => (
+          {nrwPoints.map(({ Icon, title, desc }, idx) => (
             <motion.div
-              key={title}
+              key={idx}
               initial={reduced ? undefined : { opacity: 0, y: 28, scale: 0.97 }}
               whileInView={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
               viewport={{ once: true, margin: '-40px' }}

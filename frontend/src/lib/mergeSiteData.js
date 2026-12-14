@@ -100,23 +100,106 @@ export function mergeSiteData(cms) {
         texts.welcomePillarsClosing,
         'Bei Dog-Camper gilt: Ein Preis, volle Planungssicherheit. Keine versteckten Kosten – einfach einsteigen und losfahren.',
       ),
+      verkaufLabel: pick(texts.verkaufLabel, 'Fahrzeugverkauf'),
       verkaufImage: pick(texts.verkaufImage, '/images/live/fahrzeugverkauf.webp'),
+      fellnasenLabel: pick(texts.fellnasenLabel, 'Fellnasenposing'),
       fellnasenImage: pick(texts.fellnasenImage, '/images/live/fellnasenposing.webp'),
       actionCrossImage: pick(texts.actionCrossImage, '/images/live/action-cross.webp'),
       crossoverImage: pick(texts.crossoverImage, '/images/live/crossover.webp'),
+      neu2027Badge: pick(texts.neu2027Badge, 'Neu ab 2027'),
+      neu2027Label: pick(texts.neu2027Label, 'Neu ab 2027 :'),
       neu2027Text: pick(
         texts.neu2027Text,
         'Ab Januar 2027 bieten wir unseren Dog-Camper Action Cross an. Ein kompakter kerniger Reisewohnwagen, Länge 590 cm mit max 1.500 KG. Sehr gut ausgestattet mit eletrischer Fußbodenerwärmung, Dusche und Backofen uvm.',
       ),
+      crossover2027Badge: pick(texts.crossover2027Badge, 'Crossover Reisen'),
+      crossover2027Label: pick(texts.crossover2027Label, 'Auch in 2027 :'),
       crossover2027Text: pick(
         texts.crossover2027Text,
         'Erlebe den Hymer ML-T 570 Crossover: Das Allrad-Wohnmobil auf Mercedes-Basis mit 190 PS, Automatik und Komplettausstattung. Hunde reisen kostenlos mit – perfekt auch zum Testen vor einem Hymer-Kauf.',
       ),
+      regionTag: pick(texts.regionTag, 'Du findest uns in der Region'),
+      regionHeadline: pick(
+        texts.regionHeadline,
+        'Wohnmobilvermietung am Niederrhein & im Großraum Düsseldorf',
+      ),
+      regionCitiesText: pick(
+        texts.regionCitiesText,
+        'Düsseldorf, Mönchengladbach, Viersen, Krefeld, Nettetal, Neuss, Köln, Leverkusen, Aachen',
+      ),
+      regionDesc: pick(
+        texts.regionDesc,
+        'Ideal gelegen für deine Reise mit Hund – egal ob Kurztrip oder längere Auszeit.',
+      ),
+      highlightsHeadline: pick(texts.highlightsHeadline, 'Das zeichnet Dog-Camper aus'),
+      highlight1: pick(
+        texts.highlight1,
+        'Hundefreundliche Wohnmobilvermietung ohne Zusatzkosten',
+      ),
+      highlight2: pick(
+        texts.highlight2,
+        'Moderne, gepflegte & komplett ausgestattete Fahrzeuge',
+      ),
+      highlight3: pick(texts.highlight3, 'Persönliche Beratung & langjährige Erfahrung'),
+      highlight4: pick(
+        texts.highlight4,
+        'Die Einzelbetten-Modelle sind fahrbar mit Führerscheinklasse B (3,5 t)',
+      ),
+      highlight5: pick(
+        texts.highlight5,
+        'Der Crossover ist fahrbar mit Führerscheinklasse bis C1 (7,5 t )',
+      ),
+      ctaHeadline: pick(
+        texts.ctaHeadline,
+        'Jetzt Wohnmobil mieten oder Camper kaufen bei Dog-Camper',
+      ),
+      ctaClosing: pick(
+        texts.ctaClosing,
+        'Dog-Camper – hier beginnt eure Traumreise mit Hund.',
+      ),
+      nrwPoint1Title: pick(texts.nrwPoint1Title, 'In Ihrer Nähe in NRW'),
+      nrwPoint1Desc: pick(
+        texts.nrwPoint1Desc,
+        'Ihre persönliche Wohnmobilvermietung am Niederrhein',
+      ),
+      nrwPoint2Title: pick(texts.nrwPoint2Title, 'Flexibilität'),
+      nrwPoint2Desc: pick(
+        texts.nrwPoint2Desc,
+        'Flexibilität bei den Übergabenzeiten, Ausstattung, Erreichbarkeit',
+      ),
+      nrwPoint3Title: pick(texts.nrwPoint3Title, 'Komplett ausgestattet'),
+      nrwPoint3Desc: pick(texts.nrwPoint3Desc, 'Die Fahrzeuge sind komplett ausgestattet.'),
+      nrwPoint4Title: pick(texts.nrwPoint4Title, 'Viele Fahrzeugtypen'),
+      nrwPoint4Desc: pick(
+        texts.nrwPoint4Desc,
+        'Wir bieten nicht nur Kastenwägen an. Bei uns findest Du auch Wohnwagen und kleine Vans.',
+      ),
+      nrwPoint5Title: pick(texts.nrwPoint5Title, 'Erfahrung'),
+      nrwPoint5Desc: pick(
+        texts.nrwPoint5Desc,
+        'Profitiere von unserer langjährigen Erfahrung in der Vermietung ( seit 2015 )',
+      ),
+      nrwPoint6Title: pick(texts.nrwPoint6Title, 'Einzigartiger Ort'),
+      nrwPoint6Desc: pick(
+        texts.nrwPoint6Desc,
+        'Der besondere Ort wo wir sitzen und Euch den Wagen übergeben.',
+      ),
     },
     resale: {
       ...staticContent.resale,
-      headline: pick(texts.abverkaufHeadline, staticContent.resale.headline),
-      desc: pick(texts.abverkaufDesc, staticContent.resale.desc),
+      badge: pick(texts.stationBadge, 'Dog-Camper-Station'),
+      headline: pick(
+        texts.abverkaufHeadline,
+        'Jetzt aktuell: Abverkauf unserer Dog-Camper Wohnmobile',
+      ),
+      desc: pick(
+        texts.abverkaufDesc,
+        'Du möchtest nicht mieten, sondern einen erfahrenen CamperVan kaufen? Dann ist jetzt der perfekte Zeitpunkt.',
+      ),
+      desc2: pick(
+        texts.abverkaufDesc2,
+        'Wir verkaufen unsere gepflegten Dog-Camper Fahrzeuge aus der Vermietflotte – selbstverständlich vollständig ausgestattet und sofort einsatzbereit.',
+      ),
       image: pick(texts.stationImage, '/images/live/station.webp'),
     },
     availability: {
