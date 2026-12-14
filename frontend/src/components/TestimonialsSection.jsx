@@ -7,7 +7,7 @@ import { useSiteContent } from '@/components/SiteContentProvider';
 import { SectionIntro } from '@/components/motion/SectionIntro';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { getApiBase } from '@/lib/api';
+import { getApiBase, resolveMediaUrl } from '@/lib/api';
 
 /**
  * Guest voices, staged as three lit panels.
@@ -36,6 +36,10 @@ export function TestimonialsSection() {
   const markOpacity = useTransform(smooth, [0, 0.35, 0.75, 1], [0, 0.06, 0.06, 0]);
 
   const [items, setItems] = useState(testimonials.items);
+
+  useEffect(() => {
+    setItems(testimonials.items);
+  }, [testimonials.items]);
 
   useEffect(() => {
     fetch(`${getApiBase()}/api/cms`)
@@ -83,7 +87,7 @@ export function TestimonialsSection() {
 
             return (
               <motion.blockquote
-                key={item.author}
+                key={item.id || `${item.author}-${idx}`}
                 initial={
                   reduced
                     ? undefined
@@ -135,7 +139,7 @@ export function TestimonialsSection() {
                     {item.image && (
                       <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#A09048]/60 bg-[#172002] shrink-0">
                         <img
-                          src={item.image}
+                          src={resolveMediaUrl(item.image)}
                           alt={item.meta}
                           loading="lazy"
                           decoding="async"
