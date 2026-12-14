@@ -84,21 +84,12 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
           </div>
 
           <div className="bg-white border border-[#A09048]/40 p-2 sm:p-3 shadow-[0_24px_60px_-28px_rgba(23,32,2,0.2)]">
-            {adminPreview ? (
-              <div className="p-6 bg-[#F4F2E6]/50 border border-dashed border-[#A09048]/50 text-center space-y-2">
-                <div className="font-spartan font-extrabold uppercase text-sm text-[#384808]">
-                  Smarlps Gesamtübersicht-Iframe
-                </div>
-                <div className="font-mono text-xs text-[#585828] break-all">{overviewUrl}</div>
-              </div>
-            ) : (
-              <iframe
-                src={overviewUrl}
-                title="Gesamtübersicht Verfügbarkeit Dog-Camper"
-                scrolling="no"
-                className="w-full h-[1850px] sm:h-[1250px] lg:h-[1050px] border-0 bg-white block overflow-hidden"
-              />
-            )}
+            <iframe
+              src={overviewUrl}
+              title="Gesamtübersicht Verfügbarkeit Dog-Camper"
+              scrolling="no"
+              className="w-full h-[1850px] sm:h-[1250px] lg:h-[1050px] border-0 bg-white block overflow-hidden"
+            />
           </div>
         </div>
       </section>
@@ -107,8 +98,8 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
       <section className="relative py-14 sm:py-20 bg-white">
         {adminPreview && onEditSection && (
           <AdminEditPill
-            label="Fahrzeug-Kalender bearbeiten"
-            onClick={() => onEditSection('fleet')}
+            label="Einzelkalender-Überschrift bearbeiten"
+            onClick={() => onEditSection('cal_single')}
           />
         )}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
@@ -160,8 +151,14 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.05 }}
                 transition={{ duration: 0.55, delay: idx * 0.04, ease: EASE_CINE }}
-                className="bg-[#F4F2E6]/45 border border-[#A09048]/40 shadow-[0_24px_60px_-28px_rgba(23,32,2,0.16)] overflow-hidden"
+                className="relative bg-[#F4F2E6]/45 border border-[#A09048]/40 shadow-[0_24px_60px_-28px_rgba(23,32,2,0.16)] overflow-hidden"
               >
+                {adminPreview && onEditSection && (
+                  <AdminEditPill
+                    label={`${vehicle.shortTitle || vehicle.title} bearbeiten`}
+                    onClick={() => onEditSection(`fleet:${vehicle.id}`)}
+                  />
+                )}
                 <div className="bg-[#172002] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#A09048]/35">
                   <div className="space-y-2.5 max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2">
@@ -209,11 +206,7 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
                 </div>
 
                 <div className="p-2 sm:p-4 bg-white">
-                  {adminPreview ? (
-                    <div className="p-4 bg-[#F4F2E6]/45 border border-dashed border-[#A09048]/45 text-xs font-mono text-[#585828] break-all">
-                      Widget-URL: {vehicle.bookingWidgetUrl || '—'}
-                    </div>
-                  ) : (
+                  {vehicle.bookingWidgetUrl ? (
                     <iframe
                       src={vehicle.bookingWidgetUrl}
                       title={`Verfügbarkeitskalender ${vehicle.title}`}
@@ -221,6 +214,10 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
                       scrolling="no"
                       className="w-full h-[2600px] sm:h-[2200px] lg:h-[1850px] border-0 bg-white block overflow-hidden"
                     />
+                  ) : (
+                    <div className="p-4 bg-[#F4F2E6]/45 border border-dashed border-[#A09048]/45 text-xs font-mono text-[#585828]">
+                      Noch keine Smarlps Widget-URL hinterlegt.
+                    </div>
                   )}
                 </div>
               </motion.article>

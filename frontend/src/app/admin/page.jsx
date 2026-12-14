@@ -243,6 +243,11 @@ const SECTION_EDITORS = {
       { key: 'calOverviewTag', label: 'Badge', type: 'text' },
       { key: 'calOverviewHeadline', label: 'Überschrift', type: 'text' },
       { key: 'availabilityWidgetUrl', label: 'Smarlps Gesamtübersicht Iframe-URL', type: 'text' },
+    ],
+  },
+  cal_single: {
+    label: 'Verfügbarkeitskalender: Einzelkalender',
+    fields: [
       { key: 'calSingleTag', label: 'Einzelkalender Badge', type: 'text' },
       { key: 'calSingleHeadline', label: 'Einzelkalender Überschrift', type: 'text' },
     ],
