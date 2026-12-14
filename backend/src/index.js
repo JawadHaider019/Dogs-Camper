@@ -132,8 +132,8 @@ app.get('/api/cms', async (req, res) => {
       query('SELECT id, quote, author, meta, image FROM reviews ORDER BY position ASC, id ASC'),
       query(
         canSeeHidden
-          ? 'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC'
-          : 'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at FROM blog_posts WHERE published = true ORDER BY COALESCE(published_at, created_at) DESC',
+          ? 'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at, meta FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC'
+          : 'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at, meta FROM blog_posts WHERE published = true ORDER BY COALESCE(published_at, created_at) DESC',
       ),
     ]);
 
@@ -148,6 +148,7 @@ app.get('/api/cms', async (req, res) => {
       image: r.image,
     }));
     const blogPosts = blogRes.rows.map((p) => ({
+      ...(p.meta && typeof p.meta === 'object' ? p.meta : {}),
       id: `post-${p.id}`,
       slug: p.slug,
       title: p.title,
@@ -173,7 +174,7 @@ async function readFullCmsSnapshot(runner = query) {
     fn("SELECT data FROM pricing WHERE key = 'main'"),
     fn('SELECT id, quote, author, meta, image FROM reviews ORDER BY position ASC, id ASC'),
     fn(
-      'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC',
+      'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at, meta FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC',
     ),
   ]);
 
@@ -189,6 +190,7 @@ async function readFullCmsSnapshot(runner = query) {
       image: r.image,
     })),
     blogPosts: blogRes.rows.map((p) => ({
+      ...(p.meta && typeof p.meta === 'object' ? p.meta : {}),
       id: `post-${p.id}`,
       slug: p.slug,
       title: p.title,
@@ -248,9 +250,20 @@ async function applyCmsSnapshot(client, { texts, vehicles, pricing, reviews, blo
     for (const p of blogPosts) {
       const slug = slugify(p.slug || p.title);
       const pubDate = p.date ? new Date(p.date) : new Date();
+      const {
+        id: _id,
+        slug: _slug,
+        title: _title,
+        date: _date,
+        excerpt: _excerpt,
+        content: _content,
+        coverImage: _coverImage,
+        published: _published,
+        ...extraMeta
+      } = p;
       await client.query(
-        `INSERT INTO blog_posts (slug, title, excerpt, content, cover_image, published, published_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+        `INSERT INTO blog_posts (slug, title, excerpt, content, cover_image, published, published_at, meta, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())`,
         [
           slug,
           p.title || 'Ohne Titel',
@@ -259,6 +272,7 @@ async function applyCmsSnapshot(client, { texts, vehicles, pricing, reviews, blo
           p.coverImage || '',
           Boolean(p.published),
           Boolean(p.published) ? pubDate : null,
+          JSON.stringify(extraMeta || {}),
         ],
       );
     }

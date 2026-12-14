@@ -3,10 +3,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   ArrowLeft,
   Bold,
   BookOpen,
   Calendar,
+  CheckCircle2,
   ChevronDown,
   Clock,
   ExternalLink,
@@ -15,6 +17,7 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  HelpCircle,
   Image as ImageIcon,
   Italic,
   Link as LinkIcon,
@@ -30,6 +33,7 @@ import {
   Table as TableIcon,
   Trash2,
   Upload,
+  User,
   X,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/api';
@@ -54,11 +58,26 @@ const STYLE_OPTIONS = [
   { id: 'quote', label: 'Zitat / Zitatblock', shortLabel: 'Zitat', icon: Quote, prefix: '> ' },
 ];
 
+const DEFAULT_CATEGORIES = [
+  'Reisetipps mit Hund',
+  'Wohnmobil-Ratgeber',
+  'Campingplätze & Stellplätze',
+  'Dog-Camper News',
+  'Packlisten & Sicherheit',
+];
+
+const AUTHOR_PRESETS = [
+  'Dog-Camper Redaktion',
+  'Birgit & Detlef Scheer',
+  'Dog-Camper Experten-Team',
+];
+
 const BLOG_SNIPPETS = [
   {
     id: 'tip',
     label: 'Tipp-Box',
-    content: '> **Dog-Camper Tipp:** Achte bei der Reiseplanung auf hundefreundliche Stellplätze mit Schatten und Wasserzugang.',
+    content:
+      '> **Dog-Camper Tipp:** Achte bei der Reiseplanung auf hundefreundliche Stellplätze mit Schatten und Wasserzugang.',
   },
   {
     id: 'checklist',
@@ -106,8 +125,9 @@ export function BlogEditor({
   saving = false,
 }) {
   const [view, setView] = useState('list'); // 'list' | 'editor'
+  const [editorTab, setEditorTab] = useState('all'); // 'all' | 'content' | 'seo' | 'cta'
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft'
+  const [statusFilter, setStatusFilter] = useState('all');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [mode, setMode] = useState('write'); // 'write' | 'split' | 'preview'
   const [currentStyle, setCurrentStyle] = useState('paragraph');
@@ -121,6 +141,7 @@ export function BlogEditor({
   const [linkUrl, setLinkUrl] = useState('https://dog-camper.de');
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [coverPresetsOpen, setCoverPresetsOpen] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
 
   const textareaRef = useRef(null);
   const styleDropdownRef = useRef(null);
@@ -151,25 +172,51 @@ export function BlogEditor({
 
   const handleNewPost = () => {
     const ts = Date.now();
+    const today = new Date().toISOString().slice(0, 10);
     const newPost = {
       id: `post-${ts}`,
       slug: `neuer-beitrag-${ts}`,
       title: 'Neuer Blog-Beitrag',
-      date: new Date().toISOString().slice(0, 10),
+      breadcrumbTitle: 'Neuer Blog-Beitrag',
+      category: 'Reisetipps mit Hund',
+      author: 'Dog-Camper Redaktion',
+      date: today,
+      updatedDate: today,
       excerpt: 'Kurze Zusammenfassung des Beitrags…',
       coverImage: '/images/live/fellnasenposing.webp',
+      altText: 'Dog-Camper Urlaub mit Hund',
+      schemaCaption: 'Dog-Camper Magazin',
+      takeaways: [
+        'Hunde reisen bei Dog-Camper immer kostenlos mit',
+        'Komplett ausgestattete Wohnmobile ab Tag 1',
+      ],
       content:
         'Hier steht die Einleitung des Beitrags.\n\n## Zwischenüberschrift\n\nWeiterer Absatz mit **wichtigen Hinweisen** für deinen Urlaub mit Hund.',
+      faqs: [
+        {
+          q: 'Reisen Hunde bei Dog-Camper kostenlos mit?',
+          a: 'Ja, bei Dog-Camper gilt: 0 € Aufpreis für deinen Hund.',
+        },
+      ],
+      metaTitle: '',
+      metaDescription: '',
+      focusKeyword: '',
+      ctaHeading: 'Bereit für euren Urlaub mit Hund?',
+      ctaDesc: 'Prüfe jetzt freie Termine unserer komplett ausgestatteten Dog-Camper.',
+      ctaLabel: 'Verfügbarkeit prüfen',
+      ctaHref: '/verfuegbarkeitskalender',
       published: false,
     };
     onChangePosts([newPost, ...posts]);
     setSelectedIdx(0);
+    setEditorTab('all');
     setMode('write');
     setView('editor');
   };
 
   const handleOpenPost = (idx) => {
     setSelectedIdx(idx);
+    setEditorTab('all');
     setMode('write');
     setView('editor');
   };
@@ -177,9 +224,7 @@ export function BlogEditor({
   const handleDeletePost = (idx) => {
     const next = posts.filter((_, i) => i !== idx);
     onChangePosts(next);
-    if (view === 'editor') {
-      setView('list');
-    }
+    if (view === 'editor') setView('list');
   };
 
   const applyWrap = (before, after = before, placeholder = 'Text') => {
@@ -234,7 +279,8 @@ export function BlogEditor({
     const divider = '| ' + Array.from({ length: c }, () => '---').join(' | ') + ' |';
     const body = Array.from(
       { length: r - 1 },
-      (_, ri) => '| ' + Array.from({ length: c }, (_, ci) => `Wert ${ri + 1}.${ci + 1}`).join(' | ') + ' |',
+      (_, ri) =>
+        '| ' + Array.from({ length: c }, (_, ci) => `Wert ${ri + 1}.${ci + 1}`).join(' | ') + ' |',
     ).join('\n');
     insertBlock(`${header}\n${divider}\n${body}`);
     setTableModalOpen(false);
@@ -265,7 +311,7 @@ export function BlogEditor({
     });
 
   // ===========================================================================
-  // VIEW 1: ALL BLOGS LIST / EMPTY STATE (Campuna-style)
+  // VIEW 1: ALL BLOGS LIST / EMPTY STATE
   // ===========================================================================
   if (view === 'list' || !activePost) {
     return (
@@ -276,7 +322,7 @@ export function BlogEditor({
               Alle Blog-Beiträge ({posts.length})
             </h2>
             <p className="font-body text-xs sm:text-sm text-[#585828] m-0 mt-1">
-              Verwalte alle Artikel, Entwürfe und Ratgeber für deinen Dog-Camper Blog.
+              Verwalte alle Artikel, SEO-Metadaten, FAQs und Entwürfe für deinen Dog-Camper Blog.
             </p>
           </div>
           <button
@@ -299,7 +345,7 @@ export function BlogEditor({
                 Noch keine Blog-Beiträge vorhanden
               </h3>
               <p className="font-body text-sm text-[#585828] m-0">
-                Erstelle deinen ersten Blog-Artikel im WordPress-Style Editor.
+                Erstelle deinen ersten Blog-Artikel mit SEO, FAQs, Schema &amp; Live-Vorschau.
               </p>
             </div>
             <button
@@ -313,7 +359,6 @@ export function BlogEditor({
           </div>
         ) : (
           <div className="bg-white border border-[#A09048]/35 overflow-hidden">
-            {/* Search & Status Filter */}
             <div className="p-4 border-b border-[#F4F2E6] bg-[#F4F2E6]/35 flex flex-wrap items-center justify-between gap-3">
               <div className="relative flex-1 min-w-[220px] max-w-md">
                 <Search className="w-4 h-4 text-[#889028] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -354,7 +399,6 @@ export function BlogEditor({
               </div>
             </div>
 
-            {/* Posts List */}
             {filteredPosts.length === 0 ? (
               <div className="p-10 text-center text-sm font-body text-[#585828]">
                 Keine passenden Beiträge gefunden.
@@ -371,7 +415,7 @@ export function BlogEditor({
                         {post.coverImage && (
                           <img
                             src={resolveMediaUrl(post.coverImage)}
-                            alt={post.title || 'Cover'}
+                            alt={post.altText || post.title || 'Cover'}
                             className="w-full h-full object-cover"
                           />
                         )}
@@ -387,6 +431,11 @@ export function BlogEditor({
                           >
                             {post.published ? 'Veröffentlicht' : 'Entwurf'}
                           </span>
+                          {post.category && (
+                            <span className="px-2 py-0.5 bg-[#F4F2E6] text-[#384808] text-[10px] font-spartan font-bold uppercase">
+                              {post.category}
+                            </span>
+                          )}
                           <span className="text-[11px] font-mono text-[#889028]">
                             /blog/{post.slug}
                           </span>
@@ -444,20 +493,56 @@ export function BlogEditor({
   }
 
   // ===========================================================================
-  // VIEW 2: CAMPUNA-STYLE WORDPRESS BLOG EDITOR
+  // VIEW 2: FULL CAMPUNA-STYLE BLOG EDITOR (All fields / Content / SEO & dates / Sidebar CTA)
   // ===========================================================================
   const wordCount = String(activePost.content || '')
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 180));
-  const currentStyleObj =
-    STYLE_OPTIONS.find((s) => s.id === currentStyle) || STYLE_OPTIONS[0];
+  const currentStyleObj = STYLE_OPTIONS.find((s) => s.id === currentStyle) || STYLE_OPTIONS[0];
   const CurrentStyleIcon = currentStyleObj.icon;
+
+  const faqs = Array.isArray(activePost.faqs) ? activePost.faqs : [];
+  const takeaways = Array.isArray(activePost.takeaways) ? activePost.takeaways : [];
+  const metaTitle = activePost.metaTitle ?? '';
+  const metaDesc = activePost.metaDescription ?? '';
+  const focusKw = (activePost.focusKeyword ?? '').trim().toLowerCase();
+
+  const seoChecks = [
+    {
+      label: 'Focus-Keyword im Beitragstitel',
+      ok: focusKw && (activePost.title || '').toLowerCase().includes(focusKw),
+    },
+    {
+      label: 'Focus-Keyword im Meta-Titel',
+      ok: focusKw && metaTitle.toLowerCase().includes(focusKw),
+    },
+    {
+      label: 'Focus-Keyword in Meta-Beschreibung',
+      ok: focusKw && metaDesc.toLowerCase().includes(focusKw),
+    },
+    {
+      label: 'Focus-Keyword in URL-Slug',
+      ok: focusKw && (activePost.slug || '').toLowerCase().includes(slugPreview(focusKw)),
+    },
+    {
+      label: 'Mindestens 300 Wörter im Artikel',
+      ok: wordCount >= 300,
+    },
+    {
+      label: 'FAQs für Google Rich Snippets gepflegt',
+      ok: faqs.some((f) => f.q?.trim() && f.a?.trim()),
+    },
+  ];
+
+  const showContent = editorTab === 'all' || editorTab === 'content';
+  const showSeo = editorTab === 'all' || editorTab === 'seo';
+  const showCta = editorTab === 'all' || editorTab === 'cta';
 
   return (
     <div className="space-y-4">
-      {/* WordPress Top Action Bar (Campuna-identical) */}
+      {/* Top Action Bar */}
       <div className="bg-white border border-[#A09048]/35 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -491,8 +576,10 @@ export function BlogEditor({
           <button
             type="button"
             onClick={() => {
-              updateActive({ published: false });
-              onSaveCms?.();
+              const nextPosts = [...posts];
+              nextPosts[safeIdx] = { ...activePost, published: false };
+              onChangePosts(nextPosts);
+              onSaveCms?.(nextPosts);
             }}
             disabled={saving}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F4F2E6] border border-[#A09048]/45 text-[#384808] font-spartan font-bold text-xs uppercase cursor-pointer"
@@ -517,252 +604,673 @@ export function BlogEditor({
         </div>
       </div>
 
-      {/* Main 12-Col WordPress Layout */}
+      {/* Campuna 4-Tab Navigation: All fields | Content | SEO & dates | Sidebar CTA */}
+      <div className="bg-white border border-[#A09048]/35 px-4 py-2.5 flex flex-wrap items-center gap-2">
+        {[
+          { id: 'all', label: 'Alle Felder' },
+          { id: 'content', label: 'Inhalt & FAQs' },
+          { id: 'seo', label: 'SEO & Daten' },
+          { id: 'cta', label: 'Sidebar CTA' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setEditorTab(t.id)}
+            className={`px-3.5 py-1.5 font-spartan font-extrabold text-xs uppercase tracking-wider border cursor-pointer ${
+              editorTab === t.id
+                ? 'bg-[#384808] border-[#384808] text-white'
+                : 'bg-[#F4F2E6]/60 border-[#A09048]/35 text-[#384808] hover:bg-[#A09048]/20'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left 8 Columns: Title, Permalink, Rich Toolbar & Canvas */}
-        <div className="lg:col-span-8 bg-white border border-[#A09048]/35 shadow-sm overflow-hidden">
-          <div className="p-5 sm:p-6 border-b border-[#F4F2E6] space-y-3">
-            <input
-              type="text"
-              value={activePost.title || ''}
-              onChange={(e) => {
-                const nextTitle = e.target.value;
-                updateActive({
-                  title: nextTitle,
-                  slug:
-                    !activePost.slug || activePost.slug.startsWith('neuer-beitrag-')
-                      ? slugPreview(nextTitle) || activePost.slug
-                      : activePost.slug,
-                });
-              }}
-              placeholder="Beitragstitel hier eingeben…"
-              className="w-full px-3 py-2.5 bg-[#F4F2E6]/35 border border-[#A09048]/35 font-spartan font-extrabold text-xl sm:text-2xl text-[#384808]"
-            />
-
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#585828]">
-              <span className="font-spartan font-bold uppercase text-[11px] text-[#889028]">
-                Permalink:
-              </span>
-              <span className="font-mono text-[#585828]">/blog/</span>
-              <input
-                type="text"
-                value={activePost.slug || ''}
-                onChange={(e) => updateActive({ slug: slugPreview(e.target.value) })}
-                className="flex-1 min-w-[180px] h-7 px-2 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono text-[#384808]"
-              />
-            </div>
-          </div>
-
-          {/* Campuna Rich Formatting Toolbar */}
-          <div className="px-4 py-2.5 bg-[#F4F2E6]/75 border-b border-[#A09048]/25 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Line Style Dropdown */}
-              <div className="relative" ref={styleDropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setStyleMenuOpen((o) => !o)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-[#A09048]/35 text-[#384808] text-xs font-spartan font-bold cursor-pointer"
-                >
-                  <CurrentStyleIcon className="w-3.5 h-3.5 text-[#889028]" />
-                  <span>{currentStyleObj.shortLabel}</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-                {styleMenuOpen && (
-                  <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[#A09048]/45 shadow-xl z-30 py-1">
-                    {STYLE_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            applyLinePrefix(opt.prefix);
-                            setStyleMenuOpen(false);
-                          }}
-                          className="w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-[#F4F2E6] bg-white border-0 cursor-pointer"
-                        >
-                          <Icon className="w-4 h-4 text-[#889028] shrink-0" />
-                          <span className="font-spartan font-bold text-xs text-[#384808]">
-                            {opt.label}
-                          </span>
-                        </button>
-                      );
-                    })}
+        {/* LEFT 8 COLS */}
+        <div className="lg:col-span-8 space-y-5">
+          {showContent && (
+            <>
+              {/* Title, Permalink, Breadcrumb, Key Takeaways & Rich Content */}
+              <div className="bg-white border border-[#A09048]/35 shadow-sm overflow-hidden">
+                <div className="p-5 sm:p-6 border-b border-[#F4F2E6] space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-spartan font-bold uppercase text-[#889028] mb-1">
+                      Beitragstitel (H1)
+                    </label>
+                    <input
+                      type="text"
+                      value={activePost.title || ''}
+                      onChange={(e) => {
+                        const nextTitle = e.target.value;
+                        updateActive({
+                          title: nextTitle,
+                          slug:
+                            !activePost.slug || activePost.slug.startsWith('neuer-beitrag-')
+                              ? slugPreview(nextTitle) || activePost.slug
+                              : activePost.slug,
+                        });
+                      }}
+                      placeholder="Beitragstitel hier eingeben…"
+                      className="w-full px-3 py-2.5 bg-[#F4F2E6]/35 border border-[#A09048]/35 font-spartan font-extrabold text-xl text-[#384808]"
+                    />
                   </div>
-                )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                        Permalink (/blog/…)
+                      </label>
+                      <input
+                        type="text"
+                        value={activePost.slug || ''}
+                        onChange={(e) => updateActive({ slug: slugPreview(e.target.value) })}
+                        className="w-full h-9 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono text-[#384808]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                        Breadcrumb-Titel
+                      </label>
+                      <input
+                        type="text"
+                        value={activePost.breadcrumbTitle ?? activePost.title ?? ''}
+                        onChange={(e) => updateActive({ breadcrumbTitle: e.target.value })}
+                        className="w-full h-9 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs text-[#384808]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rich Toolbar */}
+                <div className="px-4 py-2.5 bg-[#F4F2E6]/75 border-b border-[#A09048]/25 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="relative" ref={styleDropdownRef}>
+                      <button
+                        type="button"
+                        onClick={() => setStyleMenuOpen((o) => !o)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-[#A09048]/35 text-[#384808] text-xs font-spartan font-bold cursor-pointer"
+                      >
+                        <CurrentStyleIcon className="w-3.5 h-3.5 text-[#889028]" />
+                        <span>{currentStyleObj.shortLabel}</span>
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                      {styleMenuOpen && (
+                        <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-[#A09048]/45 shadow-xl z-30 py-1">
+                          {STYLE_OPTIONS.map((opt) => {
+                            const Icon = opt.icon;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  applyLinePrefix(opt.prefix);
+                                  setStyleMenuOpen(false);
+                                }}
+                                className="w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-[#F4F2E6] bg-white border-0 cursor-pointer"
+                              >
+                                <Icon className="w-4 h-4 text-[#889028] shrink-0" />
+                                <span className="font-spartan font-bold text-xs text-[#384808]">
+                                  {opt.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <span className="w-px h-5 bg-[#A09048]/35" />
+
+                    <button
+                      type="button"
+                      onClick={() => applyWrap('**', '**', 'Fett')}
+                      title="Fett"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <Bold className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyWrap('_', '_', 'Kursiv')}
+                      title="Kursiv"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <Italic className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyLinePrefix('- ')}
+                      title="Aufzählung"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <List className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyLinePrefix('1. ')}
+                      title="Nummerierte Liste"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <ListOrdered className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLinkModalOpen(true)}
+                      title="Link einfügen"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTableModalOpen(true)}
+                      title="Tabelle einfügen"
+                      className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
+                    >
+                      <TableIcon className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="relative" ref={snippetDropdownRef}>
+                      <button
+                        type="button"
+                        onClick={() => setSnippetMenuOpen((o) => !o)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/35 text-[11px] font-spartan font-bold cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#A09048]" />
+                        <span>Bausteine</span>
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                      {snippetMenuOpen && (
+                        <div className="absolute left-0 top-full mt-1 w-52 bg-white border border-[#A09048]/45 shadow-xl z-30 py-1">
+                          {BLOG_SNIPPETS.map((sn) => (
+                            <button
+                              key={sn.id}
+                              type="button"
+                              onClick={() => {
+                                insertBlock(sn.content);
+                                setSnippetMenuOpen(false);
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs font-spartan font-bold text-[#384808] hover:bg-[#F4F2E6] bg-white border-0 cursor-pointer"
+                            >
+                              {sn.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] text-[11px] font-spartan font-bold uppercase cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>+ Bild</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          uploadImageFile(f, (url) => {
+                            insertBlock(`![Bildbeschreibung](${url})`);
+                          });
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="inline-flex border border-[#A09048]/40 bg-white">
+                    {[
+                      { id: 'write', label: 'Editor' },
+                      { id: 'split', label: 'Split' },
+                      { id: 'preview', label: 'Vorschau' },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMode(m.id)}
+                        className={`px-2.5 py-1 text-[11px] font-spartan font-extrabold uppercase cursor-pointer ${
+                          mode === m.id
+                            ? 'bg-[#384808] text-white'
+                            : 'bg-white text-[#384808] hover:bg-[#F4F2E6]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Writing / Split / Live Preview */}
+                <div
+                  className={`grid ${
+                    mode === 'split'
+                      ? 'grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-[#A09048]/25'
+                      : 'grid-cols-1'
+                  }`}
+                >
+                  {(mode === 'write' || mode === 'split') && (
+                    <div className="p-4 sm:p-5">
+                      <textarea
+                        ref={textareaRef}
+                        rows={18}
+                        value={activePost.content || ''}
+                        onClick={() => setCurrentStyle(detectLineStyle(textareaRef.current))}
+                        onKeyUp={() => setCurrentStyle(detectLineStyle(textareaRef.current))}
+                        onChange={(e) => {
+                          updateActive({ content: e.target.value });
+                          setCurrentStyle(detectLineStyle(e.target));
+                        }}
+                        placeholder="Schreibe deinen Blog-Artikel in Markdown…"
+                        className="w-full min-h-[420px] p-4 bg-[#F4F2E6]/20 border border-[#A09048]/30 font-body text-sm leading-relaxed text-[#384808] focus:outline-none focus:border-[#384808]"
+                      />
+                    </div>
+                  )}
+
+                  {(mode === 'preview' || mode === 'split') && (
+                    <div className="p-5 sm:p-6 bg-white max-h-[540px] overflow-y-auto space-y-4">
+                      <div className="text-[10px] font-spartan font-extrabold uppercase tracking-widest text-[#889028]">
+                        Live-Vorschau
+                      </div>
+                      <h1 className="font-spartan font-extrabold uppercase text-2xl text-[#384808] m-0">
+                        {activePost.title || 'Ohne Titel'}
+                      </h1>
+                      <MarkdownArticle content={activePost.content} />
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <span className="w-px h-5 bg-[#A09048]/35" />
+              {/* Key Takeaways Box ("Auf einen Blick") */}
+              <div className="bg-white border border-[#A09048]/35 p-5 sm:p-6 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-spartan font-extrabold uppercase text-sm text-[#384808] m-0">
+                      Auf einen Blick (Key Takeaways)
+                    </h3>
+                    <p className="font-body text-xs text-[#585828] m-0">
+                      Wird als Highlight-Box oberhalb des Artikels angezeigt (1 Punkt pro Zeile).
+                    </p>
+                  </div>
+                </div>
+                <textarea
+                  rows={3}
+                  value={takeaways.join('\n')}
+                  onChange={(e) =>
+                    updateActive({
+                      takeaways: e.target.value
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="Punkt 1&#10;Punkt 2&#10;Punkt 3"
+                  className="w-full p-3 bg-[#F4F2E6]/35 border border-[#A09048]/35 text-xs text-[#384808]"
+                />
+              </div>
 
-              <button
-                type="button"
-                onClick={() => applyWrap('**', '**', 'Fett')}
-                title="Fett"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <Bold className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyWrap('_', '_', 'Kursiv')}
-                title="Kursiv"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <Italic className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyLinePrefix('- ')}
-                title="Aufzählung"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <List className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyLinePrefix('1. ')}
-                title="Nummerierte Liste"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <ListOrdered className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLinkModalOpen(true)}
-                title="Link einfügen"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <LinkIcon className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setTableModalOpen(true)}
-                title="Tabelle einfügen"
-                className="p-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/30 cursor-pointer"
-              >
-                <TableIcon className="w-3.5 h-3.5" />
-              </button>
+              {/* FAQs Section (up to 8, Campuna-style + FAQPage Schema) */}
+              <div className="bg-white border border-[#A09048]/35 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F4F2E6] pb-3">
+                  <div className="flex items-center gap-2">
+                    <HelpCircle className="w-4 h-4 text-[#889028]" />
+                    <div>
+                      <h3 className="font-spartan font-extrabold uppercase text-sm text-[#384808] m-0">
+                        FAQs ({faqs.length} / 8)
+                      </h3>
+                      <p className="font-body text-xs text-[#585828] m-0">
+                        Erzeugt automatisch ein FAQ-Akkordeon &amp; Google FAQPage Schema.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={faqs.length >= 8}
+                    onClick={() => updateActive({ faqs: [...faqs, { q: '', a: '' }] })}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] disabled:opacity-40 font-spartan font-bold text-xs uppercase cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>FAQ hinzufügen</span>
+                  </button>
+                </div>
 
-              {/* Snippets / Bausteine Dropdown */}
-              <div className="relative" ref={snippetDropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setSnippetMenuOpen((o) => !o)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/35 text-[11px] font-spartan font-bold cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#A09048]" />
-                  <span>Bausteine</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-                {snippetMenuOpen && (
-                  <div className="absolute left-0 top-full mt-1 w-52 bg-white border border-[#A09048]/45 shadow-xl z-30 py-1">
-                    {BLOG_SNIPPETS.map((sn) => (
-                      <button
-                        key={sn.id}
-                        type="button"
-                        onClick={() => {
-                          insertBlock(sn.content);
-                          setSnippetMenuOpen(false);
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs font-spartan font-bold text-[#384808] hover:bg-[#F4F2E6] bg-white border-0 cursor-pointer"
+                {faqs.length === 0 ? (
+                  <p className="font-body text-xs text-[#585828] m-0">
+                    Noch keine FAQs hinzugefügt.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {faqs.map((faq, fIdx) => (
+                      <div
+                        key={fIdx}
+                        className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3.5 space-y-2"
                       >
-                        {sn.label}
-                      </button>
+                        <div className="flex items-center justify-between">
+                          <span className="font-spartan font-bold text-xs uppercase text-[#889028]">
+                            FAQ #{fIdx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateActive({ faqs: faqs.filter((_, i) => i !== fIdx) })
+                            }
+                            className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={faq.q || ''}
+                          placeholder="Frage eingeben…"
+                          onChange={(e) => {
+                            const next = [...faqs];
+                            next[fIdx] = { ...faq, q: e.target.value };
+                            updateActive({ faqs: next });
+                          }}
+                          className="w-full h-9 px-3 bg-white border border-[#A09048]/35 text-xs font-bold"
+                        />
+                        <textarea
+                          rows={2}
+                          value={faq.a || ''}
+                          placeholder="Antwort eingeben…"
+                          onChange={(e) => {
+                            const next = [...faqs];
+                            next[fIdx] = { ...faq, a: e.target.value };
+                            updateActive({ faqs: next });
+                          }}
+                          className="w-full p-2.5 bg-white border border-[#A09048]/35 text-xs"
+                        />
+                      </div>
                     ))}
                   </div>
                 )}
               </div>
+            </>
+          )}
 
-              <label
-                title="Bild in Artikel hochladen"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] text-[11px] font-spartan font-bold uppercase cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>+ Bild</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    uploadImageFile(f, (url) => {
-                      insertBlock(`![Bildbeschreibung](${url})`);
-                    });
-                  }}
-                />
-              </label>
-            </div>
-
-            <div className="inline-flex border border-[#A09048]/40 bg-white">
-              {[
-                { id: 'write', label: 'Editor' },
-                { id: 'split', label: 'Split' },
-                { id: 'preview', label: 'Vorschau' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMode(m.id)}
-                  className={`px-2.5 py-1 text-[11px] font-spartan font-extrabold uppercase cursor-pointer ${
-                    mode === m.id
-                      ? 'bg-[#384808] text-white'
-                      : 'bg-white text-[#384808] hover:bg-[#F4F2E6]'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Writing & Preview Canvas */}
-          <div
-            className={`grid ${
-              mode === 'split'
-                ? 'grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-[#A09048]/25'
-                : 'grid-cols-1'
-            }`}
-          >
-            {(mode === 'write' || mode === 'split') && (
-              <div className="p-4 sm:p-5">
-                <textarea
-                  ref={textareaRef}
-                  rows={20}
-                  value={activePost.content || ''}
-                  onClick={() => setCurrentStyle(detectLineStyle(textareaRef.current))}
-                  onKeyUp={() => setCurrentStyle(detectLineStyle(textareaRef.current))}
-                  onChange={(e) => {
-                    updateActive({ content: e.target.value });
-                    setCurrentStyle(detectLineStyle(e.target));
-                  }}
-                  placeholder="Schreibe deinen Blog-Artikel in Markdown…"
-                  className="w-full min-h-[460px] p-4 bg-[#F4F2E6]/20 border border-[#A09048]/30 font-body text-sm leading-relaxed text-[#384808] focus:outline-none focus:border-[#384808]"
-                />
+          {/* SEO & DATES PANEL */}
+          {showSeo && (
+            <div className="bg-white border border-[#A09048]/35 p-5 sm:p-6 space-y-5">
+              <div className="border-b border-[#F4F2E6] pb-3">
+                <h3 className="font-spartan font-extrabold uppercase text-base text-[#384808] m-0">
+                  SEO, Google-Vorschau &amp; Schema.org
+                </h3>
+                <p className="font-body text-xs text-[#585828] m-0">
+                  Optimierung für Google-Suchergebnisse, OpenGraph &amp; BlogPosting JSON-LD.
+                </p>
               </div>
-            )}
 
-            {(mode === 'preview' || mode === 'split') && (
-              <div className="p-5 sm:p-6 bg-white max-h-[560px] overflow-y-auto space-y-4">
-                <div className="text-[10px] font-spartan font-extrabold uppercase tracking-widest text-[#889028]">
-                  Live-Vorschau
+              {/* Google SERP Preview */}
+              <div className="p-4 bg-[#F4F2E6]/40 border border-[#A09048]/30 space-y-1">
+                <div className="text-[10px] font-spartan font-bold uppercase tracking-wider text-[#889028]">
+                  Google SERP-Vorschau
                 </div>
-                <h1 className="font-spartan font-extrabold uppercase text-2xl text-[#384808] m-0">
-                  {activePost.title || 'Ohne Titel'}
-                </h1>
-                <MarkdownArticle content={activePost.content} />
+                <div className="text-xs text-[#384808] font-mono">
+                  https://dog-camper.de/blog/{activePost.slug || 'beitrag'}
+                </div>
+                <div className="text-lg font-medium text-[#1a0dab] leading-snug">
+                  {metaTitle || `${activePost.title || 'Titel'} | Dog-Camper Blog`}
+                </div>
+                <div className="text-xs text-[#4d5156] leading-relaxed">
+                  {metaDesc ||
+                    activePost.excerpt ||
+                    'Hier erscheint deine Meta-Beschreibung in den Google-Suchergebnissen.'}
+                </div>
               </div>
-            )}
-          </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    Focus-Keyword
+                  </label>
+                  <input
+                    type="text"
+                    value={activePost.focusKeyword || ''}
+                    onChange={(e) => updateActive({ focusKeyword: e.target.value })}
+                    placeholder="z. B. Wohnmobilurlaub mit Hund"
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-spartan font-bold uppercase text-[#585828]">
+                      Meta Title (max. 60 Zeichen empfohlen)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateActive({
+                            metaTitle: `${(activePost.title || '').slice(0, 46)} | Dog-Camper`,
+                          })
+                        }
+                        className="text-[10px] font-spartan font-bold uppercase text-[#384808] bg-[#F4F2E6] px-2 py-0.5 border border-[#A09048]/40 cursor-pointer"
+                      >
+                        Auto-Titel
+                      </button>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          metaTitle.length > 60 ? 'text-red-600' : 'text-[#889028]'
+                        }`}
+                      >
+                        {metaTitle.length} / 60
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={metaTitle}
+                    onChange={(e) => updateActive({ metaTitle: e.target.value })}
+                    placeholder={`${activePost.title || 'Beitragstitel'} | Dog-Camper`}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-spartan font-bold uppercase text-[#585828]">
+                      Meta Description (max. 160 Zeichen empfohlen)
+                    </label>
+                    <span
+                      className={`text-[10px] font-bold ${
+                        metaDesc.length > 160 ? 'text-red-600' : 'text-[#889028]'
+                      }`}
+                    >
+                      {metaDesc.length} / 160
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={metaDesc}
+                    onChange={(e) => updateActive({ metaDescription: e.target.value })}
+                    placeholder="SEO-Beschreibung für Google…"
+                    className="w-full p-2.5 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    Veröffentlichungsdatum
+                  </label>
+                  <input
+                    type="date"
+                    value={activePost.date || ''}
+                    onChange={(e) => updateActive({ date: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    Aktualisiert am (Schema dateModified)
+                  </label>
+                  <input
+                    type="date"
+                    value={activePost.updatedDate || activePost.date || ''}
+                    onChange={(e) => updateActive({ updatedDate: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* SEO Checklist */}
+              <div className="pt-3 border-t border-[#F4F2E6] space-y-2">
+                <div className="text-[10px] font-spartan font-extrabold uppercase text-[#384808]">
+                  SEO-Checkliste
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {seoChecks.map((chk, idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-xs">
+                      {chk.ok ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                      )}
+                      <span className={chk.ok ? 'text-[#384808]' : 'text-[#585828]'}>
+                        {chk.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SIDEBAR CTA PANEL */}
+          {showCta && (
+            <div className="bg-white border border-[#A09048]/35 p-5 sm:p-6 space-y-4">
+              <div className="border-b border-[#F4F2E6] pb-3">
+                <h3 className="font-spartan font-extrabold uppercase text-base text-[#384808] m-0">
+                  Artikel CTA-Box (Call to Action)
+                </h3>
+                <p className="font-body text-xs text-[#585828] m-0">
+                  Wird am Ende des Beitrags als Buchungs-/Info-Box angezeigt.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    CTA Überschrift
+                  </label>
+                  <input
+                    type="text"
+                    value={activePost.ctaHeading ?? 'Bereit für euren Urlaub mit Hund?'}
+                    onChange={(e) => updateActive({ ctaHeading: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs font-bold"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    CTA Text
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={
+                      activePost.ctaDesc ??
+                      'Prüfe jetzt freie Termine unserer komplett ausgestatteten Dog-Camper.'
+                    }
+                    onChange={(e) => updateActive({ ctaDesc: e.target.value })}
+                    className="w-full p-2.5 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    Button-Text
+                  </label>
+                  <input
+                    type="text"
+                    value={activePost.ctaLabel ?? 'Verfügbarkeit prüfen'}
+                    onChange={(e) => updateActive({ ctaLabel: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                    Button-Link
+                  </label>
+                  <input
+                    type="text"
+                    value={activePost.ctaHref ?? '/verfuegbarkeitskalender'}
+                    onChange={(e) => updateActive({ ctaHref: e.target.value })}
+                    className="w-full h-9 px-3 bg-[#F4F2E6]/40 border border-[#A09048]/35 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right 4 Columns: WordPress Inspector Panels */}
+        {/* RIGHT 4 COLS: WordPress Sidebar Inspector */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white border border-[#A09048]/35 p-5 space-y-3.5">
-            <div className="font-spartan font-extrabold uppercase text-xs tracking-wider text-[#384808] border-b border-[#F4F2E6] pb-2.5">
-              Veröffentlichung &amp; Details
+          <div className="bg-white border border-[#A09048]/35 p-5 space-y-3">
+            <div className="font-spartan font-extrabold uppercase text-xs tracking-wider text-[#384808] border-b border-[#F4F2E6] pb-2">
+              Kategorie &amp; Autor
+            </div>
+            <div>
+              <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                Kategorie
+              </label>
+              <select
+                value={activePost.category || DEFAULT_CATEGORIES[0]}
+                onChange={(e) => updateActive({ category: e.target.value })}
+                className="w-full h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-bold text-[#384808]"
+              >
+                {[
+                  ...new Set([
+                    ...DEFAULT_CATEGORIES,
+                    ...(activePost.category ? [activePost.category] : []),
+                  ]),
+                ].map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <div className="flex gap-1.5 mt-1.5">
+                <input
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Neue Kategorie…"
+                  className="flex-1 h-8 px-2 bg-white border border-[#A09048]/35 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (customCategory.trim()) {
+                      updateActive({ category: customCategory.trim() });
+                      setCustomCategory('');
+                    }
+                  }}
+                  className="px-2.5 h-8 bg-[#384808] text-white text-[10px] font-spartan font-bold uppercase border-0 cursor-pointer"
+                >
+                  Übernehmen
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-[#585828]">
+            <div>
+              <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
+                Autor
+              </label>
+              <div className="relative">
+                <User className="w-3.5 h-3.5 text-[#889028] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  list="dc-authors"
+                  value={activePost.author ?? 'Dog-Camper Redaktion'}
+                  onChange={(e) => updateActive({ author: e.target.value })}
+                  className="w-full h-9 pl-8 pr-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs text-[#384808]"
+                />
+                <datalist id="dc-authors">
+                  {AUTHOR_PRESETS.map((a) => (
+                    <option key={a} value={a} />
+                  ))}
+                </datalist>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-[#585828] pt-1">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-[#889028]" />
                 {wordCount} Wörter • ~{readingMinutes} Min.
@@ -778,37 +1286,22 @@ export function BlogEditor({
                 </Link>
               )}
             </div>
-
-            <div>
-              <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
-                Veröffentlichungsdatum
-              </label>
-              <div className="relative">
-                <Calendar className="w-3.5 h-3.5 text-[#889028] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="date"
-                  value={activePost.date || ''}
-                  onChange={(e) => updateActive({ date: e.target.value })}
-                  className="w-full h-9 pl-9 pr-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs"
-                />
-              </div>
-            </div>
           </div>
 
           <div className="bg-white border border-[#A09048]/35 p-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="font-spartan font-extrabold uppercase text-xs tracking-wider text-[#384808]">
-                Kurzbeschreibung (SEO)
+                Kurzbeschreibung (Excerpt)
               </span>
               <span className="text-[10px] text-[#889028] font-bold">
-                {(activePost.excerpt || '').length} / 160
+                {(activePost.excerpt || '').length} Zeichen
               </span>
             </div>
             <textarea
               rows={3}
               value={activePost.excerpt || ''}
               onChange={(e) => updateActive({ excerpt: e.target.value })}
-              placeholder="Kurze Zusammenfassung für Übersicht & Google…"
+              placeholder="Kurze Einleitung für die Blog-Übersicht…"
               className="w-full p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs text-[#384808]"
             />
           </div>
@@ -816,7 +1309,7 @@ export function BlogEditor({
           <div className="bg-white border border-[#A09048]/35 p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-spartan font-extrabold uppercase text-xs tracking-wider text-[#384808]">
-                Beitragsbild (Cover)
+                Beitragsbild &amp; Schema Caption
               </span>
               <button
                 type="button"
@@ -832,7 +1325,7 @@ export function BlogEditor({
               <div className="aspect-[16/10] bg-[#172002] border border-[#A09048]/35 overflow-hidden">
                 <img
                   src={resolveMediaUrl(activePost.coverImage)}
-                  alt={activePost.title || 'Cover'}
+                  alt={activePost.altText || activePost.title || 'Cover'}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -878,6 +1371,32 @@ export function BlogEditor({
                   }}
                 />
               </label>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                Alt-Text (SEO &amp; Barrierefreiheit)
+              </label>
+              <input
+                type="text"
+                value={activePost.altText || ''}
+                onChange={(e) => updateActive({ altText: e.target.value })}
+                placeholder={`${activePost.title || 'Artikel'} Titelbild`}
+                className="w-full h-8 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                Schema Caption (BlogPosting)
+              </label>
+              <input
+                type="text"
+                value={activePost.schemaCaption || ''}
+                onChange={(e) => updateActive({ schemaCaption: e.target.value })}
+                placeholder={`${activePost.title || 'Artikel'} - Dog-Camper Magazin`}
+                className="w-full h-8 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs"
+              />
             </div>
           </div>
 
@@ -1021,7 +1540,7 @@ export function BlogEditor({
         </div>
       )}
 
-      {/* Fullscreen Article Preview Modal */}
+      {/* Fullscreen Preview Modal */}
       {previewModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8">
           <div className="bg-white border border-[#A09048]/50 max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-10 space-y-6 shadow-2xl relative">
@@ -1035,7 +1554,7 @@ export function BlogEditor({
             </button>
             <div className="space-y-2">
               <span className="inline-block px-3 py-1 bg-[#F4F2E6] border border-[#A09048]/40 font-spartan font-bold text-[11px] uppercase text-[#384808]">
-                {activePost.date || 'Vorschau'}
+                {activePost.category || 'Blog'} • {activePost.date || 'Vorschau'}
               </span>
               <h1 className="font-spartan font-extrabold uppercase text-3xl text-[#384808] m-0">
                 {activePost.title || 'Ohne Titel'}
@@ -1048,12 +1567,39 @@ export function BlogEditor({
               <div className="border border-[#A09048]/35 overflow-hidden bg-[#172002]">
                 <img
                   src={resolveMediaUrl(activePost.coverImage)}
-                  alt={activePost.title || 'Cover'}
+                  alt={activePost.altText || activePost.title || 'Cover'}
                   className="w-full max-h-[380px] object-cover"
                 />
               </div>
             )}
+            {takeaways.length > 0 && (
+              <div className="bg-[#F4F2E6] border border-[#A09048]/40 p-5 space-y-2">
+                <div className="font-spartan font-extrabold uppercase text-xs text-[#384808]">
+                  Auf einen Blick
+                </div>
+                <ul className="list-disc pl-5 space-y-1 text-sm text-[#384808] m-0">
+                  {takeaways.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <MarkdownArticle content={activePost.content} />
+            {faqs.some((f) => f.q?.trim()) && (
+              <div className="border-t border-[#A09048]/25 pt-6 space-y-3">
+                <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                  Häufige Fragen (FAQ)
+                </h3>
+                {faqs
+                  .filter((f) => f.q?.trim())
+                  .map((f, i) => (
+                    <div key={i} className="bg-[#F4F2E6]/50 border border-[#A09048]/30 p-4 space-y-1">
+                      <div className="font-spartan font-extrabold text-sm text-[#384808]">{f.q}</div>
+                      <div className="font-body text-xs text-[#585828]">{f.a}</div>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
         </div>
       )}

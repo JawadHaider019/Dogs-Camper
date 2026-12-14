@@ -119,6 +119,13 @@ const MIGRATIONS = [
       CREATE INDEX audit_log_created_idx ON audit_log (created_at DESC);
     `,
   },
+  {
+    version: '003_blog_meta',
+    sql: `
+      ALTER TABLE blog_posts
+        ADD COLUMN IF NOT EXISTS meta jsonb NOT NULL DEFAULT '{}'::jsonb;
+    `,
+  },
 ];
 
 async function appliedVersions(client) {
