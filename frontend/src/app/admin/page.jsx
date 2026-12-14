@@ -49,26 +49,54 @@ const SECTION_EDITORS = {
       { key: 'heroHeadlineLine1', label: 'Hauptüberschrift Zeile 1', type: 'text' },
       { key: 'heroHeadlineLine2', label: 'Hauptüberschrift Zeile 2', type: 'text' },
       { key: 'heroSubheadline', label: 'Unterzeile', type: 'textarea' },
+      { key: 'heroPoster', label: 'Hero-Hintergrundbild', type: 'image' },
     ],
   },
   philosophy: {
     label: 'Willkommen & Abverkauf',
     fields: [
       { key: 'welcomeTag', label: 'Willkommen-Badge', type: 'text' },
+      { key: 'welcomeSubheadline', label: 'Willkommen-Unterzeile', type: 'text' },
       { key: 'welcomeHeadline', label: 'Willkommen-Überschrift', type: 'text' },
+      { key: 'welcomeP1', label: 'Willkommen-Absatz 1', type: 'textarea' },
+      { key: 'welcomeP2', label: 'Willkommen-Absatz 2', type: 'textarea' },
+      { key: 'fellnasenImage', label: 'Fellnasenposing-Bild', type: 'image' },
       { key: 'abverkaufHeadline', label: 'Abverkauf-Überschrift', type: 'text' },
       { key: 'abverkaufDesc', label: 'Abverkauf-Beschreibung', type: 'textarea' },
+      { key: 'stationImage', label: 'Dog-Camper-Station-Bild', type: 'image' },
     ],
   },
   about: {
     label: 'Über uns',
-    fields: [{ key: 'aboutHeadline', label: 'Über-uns-Überschrift', type: 'text' }],
+    fields: [
+      { key: 'aboutTag', label: 'Über-uns-Badge', type: 'text' },
+      { key: 'aboutHeadline', label: 'Über-uns-Überschrift', type: 'text' },
+      { key: 'aboutLead', label: 'Über-uns-Einleitung', type: 'textarea' },
+      { key: 'aboutImage', label: 'Über-uns-Bild', type: 'image' },
+    ],
+  },
+  addons: {
+    label: 'Zusatzpakete',
+    fields: [
+      { key: 'addonsTag', label: 'Zusatzpakete-Badge', type: 'text' },
+      { key: 'addonsHeadline', label: 'Zusatzpakete-Überschrift', type: 'text' },
+      { key: 'addonsSubheadline', label: 'Zusatzpakete-Unterzeile', type: 'textarea' },
+    ],
+  },
+  testimonials: {
+    label: 'Kundenstimmen',
+    fields: [
+      { key: 'testimonialsTag', label: 'Kundenstimmen-Badge', type: 'text' },
+      { key: 'testimonialsHeadline', label: 'Kundenstimmen-Überschrift', type: 'text' },
+    ],
   },
   contact: {
     label: 'Kontakt & Fußzeile',
     fields: [
       { key: 'contactPhone', label: 'Telefonnummer', type: 'text' },
       { key: 'contactEmail', label: 'E-Mail-Adresse', type: 'text' },
+      { key: 'contactStreet', label: 'Straße & Hausnummer', type: 'text' },
+      { key: 'contactZipCity', label: 'PLZ & Ort', type: 'text' },
     ],
   },
 };
@@ -596,16 +624,28 @@ export default function AdminPage() {
 
                   <SiteContentProvider value={mergeSiteData(cms)}>
                     <div className="admin-static-preview border border-[#A09048]/40 bg-white overflow-hidden shadow-lg">
-                      <style>{`.admin-static-preview *, .admin-static-preview *::before, .admin-static-preview *::after { animation: none !important; transition: none !important; }`}</style>
+                      <style>{`
+                        .admin-static-preview *, .admin-static-preview *::before, .admin-static-preview *::after {
+                          animation: none !important;
+                          transition: none !important;
+                        }
+                        .admin-static-preview [style*="opacity: 0"],
+                        .admin-static-preview [style*="opacity:0"] {
+                          opacity: 1 !important;
+                        }
+                        .admin-static-preview [style*="clip-path"] {
+                          clip-path: none !important;
+                        }
+                      `}</style>
                       {[
                         { id: 'hero', label: 'Hero', el: <HeroSection />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
                         { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
                         { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },
                         { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
-                        { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection /> },
+                        { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
                         { id: 'podcast', label: 'Podcast', el: <PodcastSection /> },
-                        { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, tab: 'reviews' },
+                        { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
                         { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
                       ].map((sec) => (
                         <div key={sec.id} className="relative group border-b border-[#A09048]/20">
@@ -658,7 +698,49 @@ export default function AdminPage() {
                                 <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1.5">
                                   {f.label}
                                 </label>
-                                {f.type === 'textarea' ? (
+                                {f.type === 'image' ? (
+                                  <div className="space-y-2">
+                                    {cms.texts?.[f.key] && (
+                                      <img
+                                        src={resolveMediaUrl(cms.texts[f.key])}
+                                        alt={f.label}
+                                        className="w-full max-h-40 object-cover border border-[#A09048]/35 bg-[#F4F2E6]"
+                                      />
+                                    )}
+                                    <div className="flex gap-2">
+                                      <input
+                                        type="text"
+                                        value={cms.texts?.[f.key] || ''}
+                                        placeholder="/images/..."
+                                        onChange={(e) =>
+                                          setCms({
+                                            ...cms,
+                                            texts: { ...cms.texts, [f.key]: e.target.value },
+                                          })
+                                        }
+                                        className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-mono text-[#384808]"
+                                      />
+                                      <label className="inline-flex items-center gap-1.5 px-3 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer shrink-0">
+                                        <Upload className="w-3.5 h-3.5" />
+                                        <span>Upload</span>
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            uploadImageFile(file, (url) => {
+                                              setCms((prev) => ({
+                                                ...prev,
+                                                texts: { ...prev.texts, [f.key]: url },
+                                              }));
+                                            });
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
+                                  </div>
+                                ) : f.type === 'textarea' ? (
                                   <textarea
                                     rows={4}
                                     value={cms.texts?.[f.key] || ''}

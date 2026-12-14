@@ -37,31 +37,59 @@ export function mergeSiteData(cms) {
       headlineLine1: pick(texts.heroHeadlineLine1, staticContent.hero.headlineLine1),
       headlineLine2: pick(texts.heroHeadlineLine2, staticContent.hero.headlineLine2),
       subheadline: pick(texts.heroSubheadline, staticContent.hero.subheadline),
+      posterSrc: pick(texts.heroPoster, staticContent.hero.posterSrc),
     },
     welcome: {
       tag: pick(texts.welcomeTag, 'Dog-Camper'),
+      subheadline: pick(
+        texts.welcomeSubheadline,
+        'Willkommen bei Dog-Camper. Der Wohnmobilvermietung wo Hunde zuhause sind.',
+      ),
       headline: pick(
         texts.welcomeHeadline,
         'Dein Wohlbefinden & Eure Sicherheit stehen bei Dog-Camper an erster Stelle',
       ),
+      p1: pick(
+        texts.welcomeP1,
+        'Bei Dog-Camper – der Wohnmobilvermietung für Hundebesitzer dreht sich alles um dich, deinen Hund und eure gemeinsame Auszeit. Ihr verbringt die wertvollste Zeit des Jahres im Wohnmobil – deshalb sorgen wir dafür, dass ihr euch von der ersten Minute an wohl und sicher fühlt.',
+      ),
+      p2: pick(
+        texts.welcomeP2,
+        'Unsere Wohnmobile sind neuwertig, top gewartet und bieten dir höchsten Komfort, moderne Technik und eine durchdachte Ausstattung – perfekt für entspannte Reisen mit Hund.',
+      ),
+      fellnasenImage: pick(texts.fellnasenImage, '/images/live/fellnasenposing.webp'),
     },
     resale: {
       ...staticContent.resale,
       headline: pick(texts.abverkaufHeadline, staticContent.resale.headline),
       desc: pick(texts.abverkaufDesc, staticContent.resale.desc),
+      image: pick(texts.stationImage, '/images/live/station.webp'),
     },
     aboutUs: {
       ...staticContent.aboutUs,
+      tag: pick(texts.aboutTag, staticContent.aboutUs.tag),
       headline: pick(texts.aboutHeadline, staticContent.aboutUs.headline),
+      lead: pick(texts.aboutLead, staticContent.aboutUs.lead),
+      image: pick(texts.aboutImage, staticContent.aboutUs.image),
+    },
+    addons: {
+      ...staticContent.addons,
+      tag: pick(texts.addonsTag, staticContent.addons.tag),
+      headline: pick(texts.addonsHeadline, staticContent.addons.headline),
+      subheadline: pick(texts.addonsSubheadline, staticContent.addons.subheadline),
     },
     company: {
       ...staticContent.company,
       phoneDisplay,
       phoneHref: telHref(phoneDisplay, staticContent.company.phoneHref),
       email,
+      street: pick(texts.contactStreet, staticContent.company.street),
+      zipCity: pick(texts.contactZipCity, staticContent.company.zipCity),
     },
     testimonials: {
       ...staticContent.testimonials,
+      tag: pick(texts.testimonialsTag, staticContent.testimonials.tag),
+      headline: pick(texts.testimonialsHeadline, staticContent.testimonials.headline),
       items: reviews.length ? reviews : staticContent.testimonials.items,
     },
     fleet: {

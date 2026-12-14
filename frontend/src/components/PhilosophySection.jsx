@@ -22,6 +22,7 @@ import { EASE_CINE } from '@/components/motion/Cinematic';
 import { RevealText } from '@/components/motion/RevealText';
 import { useIsDesktop } from '@/lib/useMediaQuery';
 import { useSiteContent } from '@/components/SiteContentProvider';
+import { resolveMediaUrl } from '@/lib/api';
 
 const regionCities = [
   'Düsseldorf',
@@ -139,7 +140,7 @@ export function PhilosophySection() {
               </div>
 
               <p className="font-spartan font-bold text-xs sm:text-sm uppercase tracking-[0.1em] text-[#889028] mb-3">
-                Willkommen bei Dog-Camper. Der Wohnmobilvermietung wo Hunde zuhause sind.
+                {welcome.subheadline}
               </p>
 
               <RevealText
@@ -157,17 +158,8 @@ export function PhilosophySection() {
               />
 
               <div className="space-y-4 font-body text-base sm:text-lg text-[#585828] leading-relaxed max-w-2xl">
-                <p>
-                  Bei Dog-Camper – der Wohnmobilvermietung für Hundebesitzer dreht sich alles um
-                  dich, deinen Hund und eure gemeinsame Auszeit. Ihr verbringt die wertvollste Zeit
-                  des Jahres im Wohnmobil – deshalb sorgen wir dafür, dass ihr euch von der ersten
-                  Minute an wohl und sicher fühlt.
-                </p>
-                <p>
-                  Unsere Wohnmobile sind neuwertig, top gewartet und bieten dir höchsten Komfort,
-                  moderne Technik und eine durchdachte Ausstattung – perfekt für entspannte Reisen
-                  mit Hund.
-                </p>
+                <p>{welcome.p1}</p>
+                <p>{welcome.p2}</p>
               </div>
             </motion.div>
 
@@ -253,7 +245,7 @@ export function PhilosophySection() {
               >
                 <motion.img
                   style={{ scale: scrub(frameScale) }}
-                  src="/images/live/fellnasenposing.webp"
+                  src={resolveMediaUrl(welcome.fellnasenImage || '/images/live/fellnasenposing.webp')}
                   alt="Fellnasenposing im Dog-Camper"
                   className="w-full aspect-[16/10] object-cover object-top will-change-transform transition-transform duration-700 group-hover:scale-105"
                 />
@@ -513,7 +505,7 @@ export function PhilosophySection() {
             >
               <motion.img
                 style={{ scale: scrub(stationScale) }}
-                src="/images/live/station.webp"
+                src={resolveMediaUrl(resale.image || '/images/live/station.webp')}
                 alt="Dog-Camper-Station in Niederkrüchten"
                 className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 group-hover:scale-105"
               />

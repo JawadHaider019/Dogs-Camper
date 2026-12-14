@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 
 export function usePrefersReducedMotion() {
+  const motionReduced = useReducedMotion();
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -12,5 +14,5 @@ export function usePrefersReducedMotion() {
     return () => mediaQuery.removeEventListener('change', onChange);
   }, []);
 
-  return prefersReducedMotion;
+  return Boolean(motionReduced || prefersReducedMotion);
 }
