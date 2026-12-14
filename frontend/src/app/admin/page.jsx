@@ -46,6 +46,7 @@ import { FooterCurtainStage } from '@/components/FooterCurtainStage';
 import { PreiseSections } from '@/components/pages/PreiseSections';
 import { FahrzeugvorstellungSections } from '@/components/pages/FahrzeugvorstellungSections';
 import { VerfuegbarkeitSections } from '@/components/pages/VerfuegbarkeitSections';
+import { BlogEditor } from '@/components/admin/BlogEditor';
 
 const SECTION_EDITORS = {
   hero: {
@@ -2980,186 +2981,15 @@ export default function AdminPage() {
               )}
 
               {/* 5. BLOG */}
+              {/* 5. BLOG (Campuna-inspired Studio Editor) */}
               {activeTab === 'blog' && (
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                      Blog-Beiträge ({(cms.blogPosts || []).length})
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCms({
-                          ...cms,
-                          blogPosts: [
-                            {
-                              id: `post-${Date.now()}`,
-                              slug: `neuer-beitrag-${Date.now()}`,
-                              title: 'Neuer Blog-Beitrag',
-                              date: new Date().toISOString().slice(0, 10),
-                              excerpt: 'Kurze Zusammenfassung des Beitrags…',
-                              coverImage: '/images/philosophy-dogs.jpg',
-                              content:
-                                'Hier steht der Text des Beitrags.\n\n## Zwischenüberschrift\n\nWeiterer Absatz…',
-                              published: false,
-                            },
-                            ...(cms.blogPosts || []),
-                          ],
-                        })
-                      }
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Neuer Beitrag</span>
-                    </button>
-                  </div>
-
-                  {(cms.blogPosts || []).map((post, idx) => (
-                    <div
-                      key={post.id || idx}
-                      className="bg-white border border-[#A09048]/35 p-6 space-y-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F4F2E6]">
-                        <div>
-                          <span className="font-spartan font-extrabold text-base text-[#384808]">
-                            {post.title}
-                          </span>
-                          <div className="text-xs font-mono text-[#889028]">/blog/{post.slug}</div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = [...cms.blogPosts];
-                              next[idx] = { ...post, published: !post.published };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className={`px-3 py-1.5 text-xs font-spartan font-bold uppercase cursor-pointer ${
-                              post.published
-                                ? 'bg-[#384808] text-white'
-                                : 'bg-amber-100 text-amber-900'
-                            }`}
-                          >
-                            {post.published ? 'Veröffentlicht' : 'Entwurf (Privat)'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCms({
-                                ...cms,
-                                blogPosts: cms.blogPosts.filter((_, i) => i !== idx),
-                              })
-                            }
-                            className="p-1.5 text-red-700 bg-red-50 border border-red-200 cursor-pointer"
-                            title="Löschen"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <div className="md:col-span-2">
-                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                            Überschrift (URL wird automatisch erzeugt)
-                          </label>
-                          <input
-                            type="text"
-                            value={post.title}
-                            onChange={(e) => {
-                              const next = [...cms.blogPosts];
-                              const title = e.target.value;
-                              next[idx] = { ...post, title, slug: slugPreview(title) };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                            Datum
-                          </label>
-                          <input
-                            type="date"
-                            value={post.date}
-                            onChange={(e) => {
-                              const next = [...cms.blogPosts];
-                              next[idx] = { ...post, date: e.target.value };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                          />
-                        </div>
-                        <div className="md:col-span-3">
-                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                            Titelbild
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={post.coverImage || ''}
-                              onChange={(e) => {
-                                const next = [...cms.blogPosts];
-                                next[idx] = { ...post, coverImage: e.target.value };
-                                setCms({ ...cms, blogPosts: next });
-                              }}
-                              className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
-                            />
-                            <label className="inline-flex items-center gap-1.5 px-4 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Hochladen</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  uploadImageFile(f, (url) => {
-                                    const next = [...cms.blogPosts];
-                                    next[idx] = { ...post, coverImage: url };
-                                    setCms({ ...cms, blogPosts: next });
-                                  });
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </div>
-                        <div className="md:col-span-3">
-                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                            Kurzbeschreibung
-                          </label>
-                          <input
-                            type="text"
-                            value={post.excerpt}
-                            onChange={(e) => {
-                              const next = [...cms.blogPosts];
-                              next[idx] = { ...post, excerpt: e.target.value };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                          />
-                        </div>
-                        <div className="md:col-span-3">
-                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                            Inhalt (Leerzeile für Absätze, ## für Zwischenüberschrift, ![Alt](URL))
-                          </label>
-                          <textarea
-                            rows={6}
-                            value={post.content}
-                            onChange={(e) => {
-                              const next = [...cms.blogPosts];
-                              next[idx] = { ...post, content: e.target.value };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm font-body"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <BlogEditor
+                  posts={cms.blogPosts || []}
+                  onChangePosts={(nextPosts) => setCms({ ...cms, blogPosts: nextPosts })}
+                  onSaveCms={() => saveCms()}
+                  uploadImageFile={uploadImageFile}
+                  saving={saving}
+                />
               )}
 
               {/* 6. MEDIATHEK */}

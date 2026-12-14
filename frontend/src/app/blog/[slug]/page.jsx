@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, CalendarDays } from 'lucide-react';
 import { fetchCmsServer, resolveMediaUrl } from '@/lib/api';
 import { SubpageHeader } from '@/components/SubpageHeader';
 import { BlogClientShell } from '@/components/BlogClientShell';
+import { MarkdownArticle } from '@/components/MarkdownArticle';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,11 +54,6 @@ export default async function BlogPostPage({ params }) {
     notFound();
   }
 
-  const blocks = String(post.content || '')
-    .split(/\n{2,}/)
-    .map((b) => b.trim())
-    .filter(Boolean);
-
   return (
     <BlogClientShell>
       <SubpageHeader
@@ -91,35 +87,7 @@ export default async function BlogPostPage({ params }) {
             </div>
           )}
 
-          <div className="space-y-5 font-body text-base sm:text-lg text-[#585828] leading-relaxed">
-            {blocks.map((block, idx) => {
-              if (block.startsWith('## ')) {
-                return (
-                  <h2
-                    key={idx}
-                    className="font-spartan font-extrabold uppercase text-2xl sm:text-3xl text-[#384808] pt-4 m-0"
-                  >
-                    {block.replace(/^##\s+/, '')}
-                  </h2>
-                );
-              }
-              if (block.startsWith('![')) {
-                const match = block.match(/^!\[(.*?)\]\((.*?)\)$/);
-                if (match) {
-                  return (
-                    <figure key={idx} className="my-6 border border-[#A09048]/35 overflow-hidden">
-                      <img src={match[2]} alt={match[1]} loading="lazy" decoding="async" className="w-full object-cover" />
-                    </figure>
-                  );
-                }
-              }
-              return (
-                <p key={idx} className="m-0">
-                  {block}
-                </p>
-              );
-            })}
-          </div>
+          <MarkdownArticle content={post.content} />
 
           <div className="pt-8 border-t border-[#A09048]/25 flex flex-wrap items-center justify-between gap-4">
             <Link

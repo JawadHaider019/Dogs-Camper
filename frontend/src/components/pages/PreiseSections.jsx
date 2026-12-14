@@ -109,11 +109,10 @@ export function PreiseSections({ onOpenInquiry, adminPreview = false, onEditSect
                     key={season.id}
                     type="button"
                     onClick={() => setActiveSeasonId(season.id)}
-                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 font-spartan font-extrabold text-xs uppercase tracking-[0.1em] border transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-[#384808] border-[#384808] text-white'
-                        : 'bg-white border-[#A09048]/40 text-[#384808] hover:bg-[#A09048]/20'
-                    }`}
+                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 font-spartan font-extrabold text-xs uppercase tracking-[0.1em] border transition-colors cursor-pointer ${isActive
+                      ? 'bg-[#384808] border-[#384808] text-white'
+                      : 'bg-white border-[#A09048]/40 text-[#384808] hover:bg-[#A09048]/20'
+                      }`}
                   >
                     <Icon className={`w-4 h-4 ${isActive ? 'text-[#A09048]' : 'text-[#889028]'}`} />
                     <span>{season.label}</span>
@@ -400,9 +399,8 @@ export function PreiseSections({ onOpenInquiry, adminPreview = false, onEditSect
                       {cond.title}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-[#889028] shrink-0 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`w-5 h-5 text-[#889028] shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''
+                        }`}
                     />
                   </button>
 
