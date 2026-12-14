@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { MotionConfig } from 'motion/react';
 import {
   ArrowDown,
   ArrowUp,
@@ -408,98 +409,104 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F2E6]/50 text-[#384808] flex flex-col">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#172002] text-white border-b border-[#A09048]/40 px-4 sm:px-6 py-3">
-        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 bg-white rounded-lg p-1 grid place-items-center shrink-0">
-              <img
-                src="/images/dog-camper-logo.png"
-                alt="Dog-Camper"
-                className="w-7 h-7 object-contain"
-              />
-            </span>
-            <div>
-              <div className="font-spartan font-extrabold uppercase text-sm sm:text-base leading-none">
-                Dog-Camper CMS
+    <MotionConfig reducedMotion="always">
+      <div className="min-h-screen bg-[#F4F2E6]/50 text-[#384808] flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-[#172002] text-white border-b border-[#A09048]/40">
+          <div className="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="w-9 h-9 bg-white rounded-lg p-1 grid place-items-center shrink-0">
+                <img
+                  src="/images/dog-camper-logo.png"
+                  alt="Dog-Camper"
+                  className="w-7 h-7 object-contain"
+                />
+              </span>
+              <div>
+                <div className="font-spartan font-extrabold uppercase text-sm sm:text-base leading-none">
+                  Dog-Camper CMS
+                </div>
+                <div className="text-[11px] text-[#A09048]">
+                  CVB-Verwaltung • PostgreSQL Live
+                </div>
               </div>
-              <div className="text-[11px] text-[#A09048]">
-                CVB-Verwaltung • PostgreSQL Live
-              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                href="/"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#384808] border border-[#A09048]/40 text-white hover:bg-[#A09048] hover:text-[#172002] font-spartan font-bold text-xs uppercase tracking-wider no-underline"
+              >
+                <span>Website</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => saveCms()}
+                disabled={saving || !cms}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{saving ? 'Speichere…' : 'Alles speichern'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Abmelden"
+                className="p-2 bg-transparent border border-[#A09048]/40 text-[#F4F2E6] hover:bg-white/10 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#384808] border border-[#A09048]/40 text-white hover:bg-[#A09048] hover:text-[#172002] font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
-            >
-              <span>Website</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+          {/* Horizontal Topbar Navigation */}
+          <nav
+            aria-label="Admin Navigation"
+            className="bg-[#242E05] border-t border-[#A09048]/25 px-4 sm:px-6"
+          >
+            <div className="max-w-[1520px] mx-auto flex items-center gap-1 overflow-x-auto py-2">
+              {tabs.map((tab) => {
+                const Icon = tab.Icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#A09048] text-[#172002]'
+                        : 'bg-transparent text-[#F4F2E6]/85 hover:bg-[#384808] hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#172002]' : 'text-[#A09048]'}`} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </header>
 
-            <button
-              type="button"
-              onClick={() => saveCms()}
-              disabled={saving || !cms}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Speichere…' : 'Alles speichern'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Abmelden"
-              className="p-2 bg-transparent border border-[#A09048]/40 text-[#F4F2E6] hover:bg-white/10 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+        {/* Banners */}
+        {statusMsg && (
+          <div className="bg-[#384808] text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
+            <Check className="w-4 h-4 inline mr-1.5 text-[#A09048]" />
+            {statusMsg}
           </div>
-        </div>
-      </header>
+        )}
+        {errorMsg && (
+          <div className="bg-red-700 text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
+            {errorMsg}
+          </div>
+        )}
 
-      {/* Banners */}
-      {statusMsg && (
-        <div className="bg-[#384808] text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
-          <Check className="w-4 h-4 inline mr-1.5 text-[#A09048]" />
-          {statusMsg}
-        </div>
-      )}
-      {errorMsg && (
-        <div className="bg-red-700 text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Sidebar + Main Area */}
-      <div className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-3 xl:col-span-2 bg-white border border-[#A09048]/35 p-2.5 flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-20">
-          {tabs.map((tab) => {
-            const Icon = tab.Icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap text-left ${
-                  active
-                    ? 'bg-[#384808] text-white'
-                    : 'bg-transparent text-[#384808] hover:bg-[#F4F2E6]'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#A09048]' : 'text-[#889028]'}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </aside>
-
-        <main className="lg:col-span-9 xl:col-span-10 min-w-0">
+        {/* Full-Width Main Area (no sidebar, no animations) */}
+        <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 min-w-0">
           {!cms ? (
             <p className="font-body text-sm text-[#585828]">Lade Inhalte aus PostgreSQL…</p>
           ) : (
@@ -588,7 +595,8 @@ export default function AdminPage() {
                   </div>
 
                   <SiteContentProvider value={mergeSiteData(cms)}>
-                    <div className="border border-[#A09048]/40 bg-white overflow-hidden shadow-lg">
+                    <div className="admin-static-preview border border-[#A09048]/40 bg-white overflow-hidden shadow-lg">
+                      <style>{`.admin-static-preview *, .admin-static-preview *::before, .admin-static-preview *::after { animation: none !important; transition: none !important; }`}</style>
                       {[
                         { id: 'hero', label: 'Hero', el: <HeroSection />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
@@ -1446,6 +1454,6 @@ export default function AdminPage() {
           )}
         </main>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
