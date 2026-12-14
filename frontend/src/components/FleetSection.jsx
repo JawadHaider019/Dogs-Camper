@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useSiteContent } from '@/components/SiteContentProvider';
 import { useIsDesktop } from '@/lib/useMediaQuery';
+import { resolveMediaUrl } from '@/lib/api';
 
 /**
  * One vehicle, as a single slide.
@@ -48,7 +49,7 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
       {/* Left on desktop, a band on top below it: the vehicle photo */}
       <div className="fleet-media lg:col-span-5 relative bg-[#172002] h-48 sm:h-56 lg:h-full overflow-hidden group">
         <img
-          src={vehicle.image}
+          src={resolveMediaUrl(vehicle.image)}
           alt={vehicle.name}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
@@ -66,15 +67,18 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
         <div className="absolute bottom-3 left-3 right-3 lg:bottom-5 lg:left-5 lg:right-5 flex items-end justify-between gap-3 lg:gap-4">
           <div>
             <span className="block font-spartan font-bold text-[9px] lg:text-[10px] uppercase tracking-[0.14em] text-[#A09048]">
-              Ganzjähriger Festpreis
+              {vehicle.priceNote || 'Ganzjähriger Festpreis'}
             </span>
             <span className="font-spartan font-extrabold text-2xl lg:text-3xl text-white">
               {vehicle.pricePerNight}
             </span>
-            <span className="text-[11px] lg:text-xs text-[#F4F2E6]/80 font-medium"> / Tag</span>
+            <span className="text-[11px] lg:text-xs text-[#F4F2E6]/80 font-medium">
+              {' '}
+              {vehicle.priceUnit || '/ Tag'}
+            </span>
           </div>
           <span className="px-2.5 py-1 lg:px-3 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-[10px] lg:text-[11px] uppercase tracking-wider shrink-0">
-            0 € Hund
+            {vehicle.dogBadge || '0 € Hund'}
           </span>
         </div>
       </div>
@@ -160,7 +164,7 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 h-11 lg:h-10 px-4 bg-[#F4F2E6] border border-[#A09048]/40 text-[#384808] hover:bg-[#384808] hover:text-white font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline shrink-0"
             >
-              <span>Innenraum</span>
+              <span>{vehicle.galleryLabel || 'Innenraum'}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
             <button
@@ -168,7 +172,7 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
               onClick={() => onSelectVehicle?.(vehicle.name)}
               className="flex-1 lg:flex-none inline-flex items-center justify-center gap-2 h-11 lg:h-10 px-5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer"
             >
-              <span>Anfragen</span>
+              <span>{vehicle.ctaLabel || 'Anfragen'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -254,7 +258,7 @@ export function FleetSection({ onSelectVehicle, adminPreview = false }) {
                 <div>
                   <div className="relative h-52 bg-[#172002] overflow-hidden">
                     <img
-                      src={vehicle.image}
+                      src={resolveMediaUrl(vehicle.image)}
                       alt={vehicle.name}
                       className="w-full h-full object-cover"
                     />
@@ -269,11 +273,19 @@ export function FleetSection({ onSelectVehicle, adminPreview = false }) {
                       {vehicle.badge}
                     </span>
                     <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-                      <span className="font-spartan font-extrabold text-xl text-white">
-                        {vehicle.pricePerNight} <span className="text-xs font-normal">/ Tag</span>
-                      </span>
+                      <div>
+                        <span className="block font-spartan font-bold text-[9px] uppercase tracking-[0.14em] text-[#A09048]">
+                          {vehicle.priceNote || 'Ganzjähriger Festpreis'}
+                        </span>
+                        <span className="font-spartan font-extrabold text-xl text-white">
+                          {vehicle.pricePerNight}{' '}
+                          <span className="text-xs font-normal">
+                            {vehicle.priceUnit || '/ Tag'}
+                          </span>
+                        </span>
+                      </div>
                       <span className="px-2.5 py-1 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-[10px] uppercase">
-                        0 € Hund
+                        {vehicle.dogBadge || '0 € Hund'}
                       </span>
                     </div>
                   </div>

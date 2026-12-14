@@ -131,7 +131,9 @@ const SECTION_EDITORS = {
   },
   fleet: {
     label: 'Fahrzeuge verwalten',
-    fields: [],
+    fields: [
+      { key: 'fleetHeadline', label: 'Sektions-Überschrift', type: 'text' },
+    ],
   },
   availability: {
     label: 'Verfügbarkeit (Iframe & Link)',
@@ -583,6 +585,8 @@ export default function AdminPage() {
       nrwPoint5Title: content.welcome?.nrwPoint5Title,
       nrwPoint5Desc: content.welcome?.nrwPoint5Desc,
       nrwPoint6Title: content.welcome?.nrwPoint6Title,
+      nrwPoint6Desc: content.welcome?.nrwPoint6Desc,
+      fleetHeadline: content.fleet?.headline,
       nrwPoint6Desc: content.welcome?.nrwPoint6Desc,
       availabilityTag: content.availability?.tag,
       availabilityHeadline: content.availability?.headline,
@@ -1245,7 +1249,43 @@ export default function AdminPage() {
                                   <span>Neues Fahrzeug hinzufügen</span>
                                 </button>
 
-                                {cms.vehicles.map((v, idx) => (
+                                {cms.vehicles.map((v, idx) => {
+                                  const baseFleet =
+                                    staticContent.fleet.vehicles.find((fv) => fv.id === v.id) || {};
+                                  const updateV = (patch) => {
+                                    const updated = [...cms.vehicles];
+                                    updated[idx] = { ...v, ...patch };
+                                    setCms({ ...cms, vehicles: updated });
+                                  };
+                                  const valName = v.name ?? v.title ?? baseFleet.name ?? '';
+                                  const valSubtitle = v.subtitle ?? baseFleet.subtitle ?? '';
+                                  const valBadge = v.badge ?? baseFleet.badge ?? '';
+                                  const valPriceNote = v.priceNote ?? baseFleet.priceNote ?? 'Ganzjähriger Festpreis';
+                                  const valPrice = v.pricePerNight ?? baseFleet.pricePerNight ?? '';
+                                  const valPriceUnit = v.priceUnit ?? baseFleet.priceUnit ?? '/ Tag';
+                                  const valDogBadge = v.dogBadge ?? baseFleet.dogBadge ?? '0 € Hund';
+                                  const valDesc = v.description ?? v.introText ?? baseFleet.description ?? '';
+                                  const valLicense = v.license ?? baseFleet.license ?? '';
+                                  const valSleeps = v.sleeps ?? baseFleet.sleeps ?? '';
+                                  const valDogs = v.dogs ?? baseFleet.dogs ?? 'Hund kostenlos';
+                                  const valEquipHeading = v.equipHeading ?? baseFleet.equipHeading ?? 'Voll ausgestattet für euer Abenteuer';
+                                  const valHighlights =
+                                    Array.isArray(v.highlights) && v.highlights.length
+                                      ? v.highlights
+                                      : baseFleet.highlights || v.coreSpecs || [];
+                                  const valComfortHeading = v.comfortHeading ?? baseFleet.comfortHeading ?? 'Mehr Komfort für Mensch & Hund';
+                                  const valComfortItems =
+                                    Array.isArray(v.comfortItems) && v.comfortItems.length
+                                      ? v.comfortItems
+                                      : baseFleet.comfortItems || [];
+                                  const valClosing = v.closingLine ?? v.importantNote ?? baseFleet.closingLine ?? '';
+                                  const valGalleryLabel = v.galleryLabel ?? baseFleet.galleryLabel ?? 'Innenraum';
+                                  const valGalleryUrl = v.galleryUrl ?? baseFleet.galleryUrl ?? 'https://dog-camper.de/fahrzeugvorstellung/';
+                                  const valCtaLabel = v.ctaLabel ?? baseFleet.ctaLabel ?? 'Anfragen';
+                                  const valBookingUrl = v.bookingUrl ?? v.bookingWidgetUrl ?? baseFleet.bookingUrl ?? '';
+                                  const valPrimaryImage = v.image ?? v.images?.[0] ?? baseFleet.image ?? '';
+
+                                  return (
                                   <div
                                     key={v.id}
                                     className={`border p-4 space-y-3 ${
@@ -1256,7 +1296,7 @@ export default function AdminPage() {
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <strong className="font-spartan text-sm text-[#384808]">
-                                        #{idx + 1} {v.title}
+                                        #{idx + 1} {valName || v.title}
                                       </strong>
                                       <div className="flex items-center gap-1">
                                         <button
@@ -1287,11 +1327,7 @@ export default function AdminPage() {
                                         </button>
                                         <button
                                           type="button"
-                                          onClick={() => {
-                                            const updated = [...cms.vehicles];
-                                            updated[idx] = { ...v, visible: v.visible === false };
-                                            setCms({ ...cms, vehicles: updated });
-                                          }}
+                                          onClick={() => updateV({ visible: v.visible === false })}
                                           className="px-2 py-1 bg-white border border-[#A09048]/40 text-[11px] font-spartan font-bold uppercase cursor-pointer"
                                         >
                                           {v.visible === false ? 'Anzeigen' : 'Verbergen'}
@@ -1299,92 +1335,286 @@ export default function AdminPage() {
                                       </div>
                                     </div>
 
-                                    <input
-                                      type="text"
-                                      placeholder="Titel"
-                                      value={v.title}
-                                      onChange={(e) => {
-                                        const updated = [...cms.vehicles];
-                                        updated[idx] = { ...v, title: e.target.value };
-                                        setCms({ ...cms, vehicles: updated });
-                                      }}
-                                      className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
-                                    />
                                     <div className="grid grid-cols-2 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Badge oben links
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valBadge}
+                                          onChange={(e) => updateV({ badge: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Hund-Badge (Bild)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valDogBadge}
+                                          onChange={(e) => updateV({ dogBadge: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Preis-Hinweis
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valPriceNote}
+                                          onChange={(e) => updateV({ priceNote: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Preis
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valPrice}
+                                          onChange={(e) => updateV({ pricePerNight: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Einheit
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valPriceUnit}
+                                          onChange={(e) => updateV({ priceUnit: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Untertitel (über Titel)
+                                      </label>
                                       <input
                                         type="text"
-                                        placeholder="Preis / Tag"
-                                        value={v.pricePerNight}
-                                        onChange={(e) => {
-                                          const updated = [...cms.vehicles];
-                                          updated[idx] = { ...v, pricePerNight: e.target.value };
-                                          setCms({ ...cms, vehicles: updated });
-                                        }}
-                                        className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
-                                      />
-                                      <input
-                                        type="text"
-                                        placeholder="Führerschein"
-                                        value={v.license}
-                                        onChange={(e) => {
-                                          const updated = [...cms.vehicles];
-                                          updated[idx] = { ...v, license: e.target.value };
-                                          setCms({ ...cms, vehicles: updated });
-                                        }}
-                                        className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        value={valSubtitle}
+                                        onChange={(e) => updateV({ subtitle: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
                                       />
                                     </div>
-                                    <input
-                                      type="url"
-                                      placeholder="Smarlps Widget URL"
-                                      value={v.bookingWidgetUrl}
-                                      onChange={(e) => {
-                                        const updated = [...cms.vehicles];
-                                        updated[idx] = { ...v, bookingWidgetUrl: e.target.value };
-                                        setCms({ ...cms, vehicles: updated });
-                                      }}
-                                      className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
-                                    />
-                                    <div className="flex gap-2">
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Fahrzeugname (Titel)
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={valName}
+                                        onChange={(e) => updateV({ name: e.target.value, title: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Beschreibung
+                                      </label>
                                       <textarea
                                         rows={2}
-                                        value={(v.images || []).join('\n')}
-                                        onChange={(e) => {
-                                          const updated = [...cms.vehicles];
-                                          updated[idx] = {
-                                            ...v,
-                                            images: e.target.value
-                                              .split('\n')
-                                              .map((s) => s.trim())
-                                              .filter(Boolean),
-                                          };
-                                          setCms({ ...cms, vehicles: updated });
-                                        }}
-                                        className="flex-1 p-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                        value={valDesc}
+                                        onChange={(e) => updateV({ description: e.target.value, introText: e.target.value })}
+                                        className="w-full p-2.5 bg-white border border-[#A09048]/35 text-xs"
                                       />
-                                      <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer self-start py-2">
-                                        <Upload className="w-3 h-3" />
-                                        <span>Foto</span>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Führerschein
+                                        </label>
                                         <input
-                                          type="file"
-                                          accept="image/*"
-                                          className="hidden"
-                                          onChange={(e) => {
-                                            const f = e.target.files?.[0];
-                                            uploadImageFile(f, (url) => {
-                                              const updated = [...cms.vehicles];
-                                              updated[idx] = {
-                                                ...v,
-                                                images: [...(v.images || []), url],
-                                              };
-                                              setCms({ ...cms, vehicles: updated });
-                                            });
-                                          }}
+                                          type="text"
+                                          value={valLicense}
+                                          onChange={(e) => updateV({ license: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
                                         />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Personen
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valSleeps}
+                                          onChange={(e) => updateV({ sleeps: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Hund-Pill
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valDogs}
+                                          onChange={(e) => updateV({ dogs: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Tab 1 Überschrift
                                       </label>
+                                      <input
+                                        type="text"
+                                        value={valEquipHeading}
+                                        onChange={(e) => updateV({ equipHeading: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs mb-1.5"
+                                      />
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Tab 1 Punkte (1 Punkt pro Zeile)
+                                      </label>
+                                      <textarea
+                                        rows={4}
+                                        value={valHighlights.join('\n')}
+                                        onChange={(e) =>
+                                          updateV({
+                                            highlights: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                          })
+                                        }
+                                        className="w-full p-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Tab 2 Überschrift
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={valComfortHeading}
+                                        onChange={(e) => updateV({ comfortHeading: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs mb-1.5"
+                                      />
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Tab 2 Punkte (1 Punkt pro Zeile)
+                                      </label>
+                                      <textarea
+                                        rows={3}
+                                        value={valComfortItems.join('\n')}
+                                        onChange={(e) =>
+                                          updateV({
+                                            comfortItems: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                          })
+                                        }
+                                        className="w-full p-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Abschlusszeile
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={valClosing}
+                                        onChange={(e) => updateV({ closingLine: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Button 1 Text (z. B. Innenraum)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valGalleryLabel}
+                                          onChange={(e) => updateV({ galleryLabel: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Button 2 Text (z. B. Anfragen)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valCtaLabel}
+                                          onChange={(e) => updateV({ ctaLabel: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Button 1 Link (Innenraum URL)
+                                      </label>
+                                      <input
+                                        type="url"
+                                        value={valGalleryUrl}
+                                        onChange={(e) => updateV({ galleryUrl: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Smarlps Buchungs-Widget URL
+                                      </label>
+                                      <input
+                                        type="url"
+                                        value={valBookingUrl}
+                                        onChange={(e) => updateV({ bookingWidgetUrl: e.target.value, bookingUrl: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                        Hauptbild URL / Upload
+                                      </label>
+                                      <div className="flex gap-2">
+                                        <input
+                                          type="text"
+                                          value={valPrimaryImage}
+                                          onChange={(e) => {
+                                            const url = e.target.value;
+                                            const rest = Array.isArray(v.images) ? v.images.slice(1) : [];
+                                            updateV({ image: url, images: url ? [url, ...rest] : rest });
+                                          }}
+                                          className="flex-1 h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                        />
+                                        <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer py-2 shrink-0">
+                                          <Upload className="w-3 h-3" />
+                                          <span>Foto</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const f = e.target.files?.[0];
+                                              uploadImageFile(f, (url) => {
+                                                const rest = Array.isArray(v.images) ? v.images.slice(1) : [];
+                                                updateV({ image: url, images: [url, ...rest] });
+                                              });
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
                                     </div>
                                   </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             )}
 

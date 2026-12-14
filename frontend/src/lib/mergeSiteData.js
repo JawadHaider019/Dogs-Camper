@@ -255,7 +255,68 @@ export function mergeSiteData(cms) {
     },
     fleet: {
       ...staticContent.fleet,
-      vehicles: staticContent.fleet.vehicles.filter((v) => !hiddenIds.has(v.id)),
+      headline: pick(texts.fleetHeadline, staticContent.fleet.headline),
+      vehicles: (cmsVehicles.length
+        ? cmsVehicles
+            .filter((v) => v && v.visible !== false)
+            .map((v) => {
+              const base =
+                staticContent.fleet.vehicles.find((fv) => fv.id === v.id) || {};
+              return {
+                ...base,
+                ...v,
+                id: v.id || base.id,
+                name: pick(v.name || v.title, base.name || v.shortTitle || 'Dog-Camper'),
+                subtitle: pick(v.subtitle, base.subtitle || ''),
+                badge: pick(v.badge, base.badge || ''),
+                priceNote: pick(v.priceNote, base.priceNote || 'Ganzjähriger Festpreis'),
+                pricePerNight: pick(v.pricePerNight, base.pricePerNight || ''),
+                priceUnit: pick(v.priceUnit, base.priceUnit || '/ Tag'),
+                dogBadge: pick(v.dogBadge, base.dogBadge || '0 € Hund'),
+                license: pick(v.license, base.license || ''),
+                sleeps: pick(v.sleeps, base.sleeps || ''),
+                dogs: pick(v.dogs, base.dogs || 'Hund kostenlos'),
+                image: pick(
+                  v.image || (Array.isArray(v.images) ? v.images[0] : ''),
+                  base.image || '/images/philosophy-dogs.webp',
+                ),
+                description: pick(
+                  v.description || v.introText,
+                  base.description || '',
+                ),
+                equipHeading: pick(
+                  v.equipHeading,
+                  base.equipHeading || 'Voll ausgestattet für euer Abenteuer',
+                ),
+                highlights:
+                  Array.isArray(v.highlights) && v.highlights.length
+                    ? v.highlights
+                    : base.highlights || v.coreSpecs || [],
+                comfortHeading: pick(
+                  v.comfortHeading,
+                  base.comfortHeading || 'Mehr Komfort für Mensch & Hund',
+                ),
+                comfortItems:
+                  Array.isArray(v.comfortItems) && v.comfortItems.length
+                    ? v.comfortItems
+                    : base.comfortItems || [],
+                closingLine: pick(
+                  v.closingLine || v.importantNote,
+                  base.closingLine || '',
+                ),
+                galleryLabel: pick(v.galleryLabel, base.galleryLabel || 'Innenraum'),
+                galleryUrl: pick(
+                  v.galleryUrl,
+                  base.galleryUrl || 'https://dog-camper.de/fahrzeugvorstellung/',
+                ),
+                ctaLabel: pick(v.ctaLabel, base.ctaLabel || 'Anfragen'),
+                bookingUrl: pick(
+                  v.bookingUrl || v.bookingWidgetUrl,
+                  base.bookingUrl || '',
+                ),
+              };
+            })
+        : staticContent.fleet.vehicles.filter((v) => !hiddenIds.has(v.id))),
     },
   };
 
