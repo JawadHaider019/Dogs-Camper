@@ -3,12 +3,15 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { EASE_CINE } from '@/components/motion/Cinematic';
+import { useSiteContent } from '@/components/SiteContentProvider';
 
 const SPOTIFY_EMBED_URL =
   'https://open.spotify.com/embed/episode/6PfaeolmmDGZ87mJmAkZoq?utm_source=generator&theme=0';
 
 export function PodcastSection() {
   const reduced = useReducedMotion();
+  const { podcast } = useSiteContent();
+  const embedUrl = podcast?.embedUrl || SPOTIFY_EMBED_URL;
 
   return (
     <section
@@ -24,7 +27,7 @@ export function PodcastSection() {
           className="bg-[#172002] border border-[#A09048]/40 p-4 sm:p-6 shadow-[0_24px_60px_-24px_rgba(23,32,2,0.35)]"
         >
           <iframe
-            src={SPOTIFY_EMBED_URL}
+            src={embedUrl}
             title="Dog-Camper Podcast Episode auf Spotify"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             loading="lazy"

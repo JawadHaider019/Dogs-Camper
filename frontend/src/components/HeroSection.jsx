@@ -89,6 +89,33 @@ export function HeroSection({ adminPreview = false }) {
 
 
 
+  const tiles = {
+    leftTop: {
+      src: resolveMediaUrl(hero.bentoTiles?.leftTop || bentoTiles.leftTop.src),
+      alt: bentoTiles.leftTop.alt,
+    },
+    leftBottom: {
+      src: resolveMediaUrl(hero.bentoTiles?.leftBottom || bentoTiles.leftBottom.src),
+      alt: bentoTiles.leftBottom.alt,
+    },
+    centerTop: {
+      src: resolveMediaUrl(hero.bentoTiles?.centerTop || bentoTiles.centerTop.src),
+      alt: bentoTiles.centerTop.alt,
+    },
+    centerBottom: {
+      src: resolveMediaUrl(hero.bentoTiles?.centerBottom || bentoTiles.centerBottom.src),
+      alt: bentoTiles.centerBottom.alt,
+    },
+    rightTop: {
+      src: resolveMediaUrl(hero.bentoTiles?.rightTop || bentoTiles.rightTop.src),
+      alt: bentoTiles.rightTop.alt,
+    },
+    rightBottom: {
+      src: resolveMediaUrl(hero.bentoTiles?.rightBottom || bentoTiles.rightBottom.src),
+      alt: bentoTiles.rightBottom.alt,
+    },
+  };
+
   if (adminPreview) {
     return (
       <section
@@ -101,18 +128,18 @@ export function HeroSection({ adminPreview = false }) {
           <div className="w-full h-full grid grid-cols-1 md:grid-cols-[1fr_50vw_1fr] gap-4">
             <div className="hidden md:grid grid-rows-[minmax(0,0.85fr)_minmax(0,1.35fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.leftTop.src} alt={bentoTiles.leftTop.alt} className="w-full h-full object-cover" />
+                <img src={tiles.leftTop.src} alt={tiles.leftTop.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.leftBottom.src} alt={bentoTiles.leftBottom.alt} className="w-full h-full object-cover" />
+                <img src={tiles.leftBottom.src} alt={tiles.leftBottom.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
             </div>
 
             <div className="grid grid-rows-[minmax(0,1fr)_50svh_minmax(0,1fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.centerTop.src} alt={bentoTiles.centerTop.alt} className="w-full h-full object-cover" />
+                <img src={tiles.centerTop.src} alt={tiles.centerTop.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
               <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#172002]">
@@ -124,18 +151,18 @@ export function HeroSection({ adminPreview = false }) {
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.centerBottom.src} alt={bentoTiles.centerBottom.alt} className="w-full h-full object-cover" />
+                <img src={tiles.centerBottom.src} alt={tiles.centerBottom.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
             </div>
 
             <div className="hidden md:grid grid-rows-[minmax(0,1.35fr)_minmax(0,0.85fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.rightTop.src} alt={bentoTiles.rightTop.alt} className="w-full h-full object-cover" />
+                <img src={tiles.rightTop.src} alt={tiles.rightTop.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
-                <img src={bentoTiles.rightBottom.src} alt={bentoTiles.rightBottom.alt} className="w-full h-full object-cover" />
+                <img src={tiles.rightBottom.src} alt={tiles.rightBottom.alt} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#172002]/45" />
               </div>
             </div>
@@ -214,16 +241,16 @@ export function HeroSection({ adminPreview = false }) {
             <div className="hidden md:grid grid-rows-[minmax(0,0.85fr)_minmax(0,1.35fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.leftTop.src}
-                  alt={bentoTiles.leftTop.alt}
+                  src={tiles.leftTop.src}
+                  alt={tiles.leftTop.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />
               </div>
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.leftBottom.src}
-                  alt={bentoTiles.leftBottom.alt}
+                  src={tiles.leftBottom.src}
+                  alt={tiles.leftBottom.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />
@@ -234,8 +261,8 @@ export function HeroSection({ adminPreview = false }) {
             <div className="grid grid-rows-[minmax(0,1fr)_50svh_minmax(0,1fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.centerTop.src}
-                  alt={bentoTiles.centerTop.alt}
+                  src={tiles.centerTop.src}
+                  alt={tiles.centerTop.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />
@@ -244,8 +271,8 @@ export function HeroSection({ adminPreview = false }) {
               <div className="w-full h-full min-h-0" />
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.centerBottom.src}
-                  alt={bentoTiles.centerBottom.alt}
+                  src={tiles.centerBottom.src}
+                  alt={tiles.centerBottom.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />
@@ -256,16 +283,16 @@ export function HeroSection({ adminPreview = false }) {
             <div className="hidden md:grid grid-rows-[minmax(0,1.35fr)_minmax(0,0.85fr)] gap-4 h-full min-h-0">
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.rightTop.src}
-                  alt={bentoTiles.rightTop.alt}
+                  src={tiles.rightTop.src}
+                  alt={tiles.rightTop.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />
               </div>
               <div className="relative min-h-0 overflow-hidden bg-[#243005]">
                 <img
-                  src={bentoTiles.rightBottom.src}
-                  alt={bentoTiles.rightBottom.alt}
+                  src={tiles.rightBottom.src}
+                  alt={tiles.rightBottom.alt}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 pointer-events-none bg-[#172002]/45" />

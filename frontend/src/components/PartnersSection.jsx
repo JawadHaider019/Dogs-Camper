@@ -4,6 +4,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ExternalLink, Handshake, Phone } from 'lucide-react';
 import { useSiteContent } from '@/components/SiteContentProvider';
+import { resolveMediaUrl } from '@/lib/api';
 import { SectionIntro } from '@/components/motion/SectionIntro';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 
@@ -45,7 +46,7 @@ export function PartnersSection({ compact = false }) {
               <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-white border border-[#A09048]/40 flex items-center justify-center shrink-0 shadow-sm">
                   <img
-                    src={partner.image ?? brand.logo}
+                    src={resolveMediaUrl(partner.image ?? brand.logo)}
                     alt={partner.name}
                     loading="lazy"
                     decoding="async"

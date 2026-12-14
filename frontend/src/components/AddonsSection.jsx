@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight, Maximize2, Sparkles, X } from 'lucide-react';
 import { useSiteContent } from '@/components/SiteContentProvider';
+import { resolveMediaUrl } from '@/lib/api';
 import { SectionIntro } from '@/components/motion/SectionIntro';
 import { EASE_CINE } from '@/components/motion/Cinematic';
 import { useFocusTrap } from '@/lib/useFocusTrap';
@@ -72,7 +73,7 @@ export function AddonsSection({ onSelectAddon }) {
                     className="absolute inset-0 w-full h-full will-change-transform"
                   >
                     <img
-                      src={item.image}
+                      src={resolveMediaUrl(item.image)}
                       alt={item.imageAlt}
                       loading="lazy"
                       decoding="async"

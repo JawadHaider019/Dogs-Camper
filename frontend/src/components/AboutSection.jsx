@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useSiteContent } from '@/components/SiteContentProvider';
+import { resolveMediaUrl } from '@/lib/api';
 import { SectionIntro } from '@/components/motion/SectionIntro';
 import { CountUp } from '@/components/motion/CountUp';
 import { EASE_CINE } from '@/components/motion/Cinematic';
@@ -206,7 +207,7 @@ export function AboutSection() {
             >
               <motion.img
                 style={{ scale: scrub(photoScale) }}
-                src={aboutUs.image}
+                src={resolveMediaUrl(aboutUs.image)}
                 alt={aboutUs.imageAlt}
                 className="w-full aspect-[4/3] sm:aspect-[4/5] object-cover will-change-transform"
               />

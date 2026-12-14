@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { getApiBase, resolveMediaUrl } from '@/lib/api';
 import { mergeSiteData } from '@/lib/mergeSiteData';
+import { siteContent as staticContent } from '@/data/content';
 import { SiteContentProvider } from '@/components/SiteContentProvider';
 import { HeroSection } from '@/components/HeroSection';
 import { PhilosophySection } from '@/components/PhilosophySection';
@@ -44,23 +45,34 @@ import { FooterCurtainStage } from '@/components/FooterCurtainStage';
 
 const SECTION_EDITORS = {
   hero: {
-    label: 'Hero-Bereich',
+    label: 'Hero-Bereich & Bento-Bilder',
     fields: [
       { key: 'heroHeadlineLine1', label: 'Hauptüberschrift Zeile 1', type: 'text' },
       { key: 'heroHeadlineLine2', label: 'Hauptüberschrift Zeile 2', type: 'text' },
       { key: 'heroSubheadline', label: 'Unterzeile', type: 'textarea' },
-      { key: 'heroPoster', label: 'Hero-Hintergrundbild', type: 'image' },
+      { key: 'heroPoster', label: 'Hero-Zentrumsbild', type: 'image' },
+      { key: 'bentoLeftTop', label: 'Bento-Bild Links Oben', type: 'image' },
+      { key: 'bentoLeftBottom', label: 'Bento-Bild Links Unten', type: 'image' },
+      { key: 'bentoCenterTop', label: 'Bento-Bild Mitte Oben', type: 'image' },
+      { key: 'bentoCenterBottom', label: 'Bento-Bild Mitte Unten', type: 'image' },
+      { key: 'bentoRightTop', label: 'Bento-Bild Rechts Oben', type: 'image' },
+      { key: 'bentoRightBottom', label: 'Bento-Bild Rechts Unten', type: 'image' },
     ],
   },
   philosophy: {
-    label: 'Willkommen & Abverkauf',
+    label: 'Willkommen, 2027 & Abverkauf',
     fields: [
       { key: 'welcomeTag', label: 'Willkommen-Badge', type: 'text' },
       { key: 'welcomeSubheadline', label: 'Willkommen-Unterzeile', type: 'text' },
       { key: 'welcomeHeadline', label: 'Willkommen-Überschrift', type: 'text' },
       { key: 'welcomeP1', label: 'Willkommen-Absatz 1', type: 'textarea' },
       { key: 'welcomeP2', label: 'Willkommen-Absatz 2', type: 'textarea' },
+      { key: 'verkaufImage', label: 'Fahrzeugverkauf-Bild', type: 'image' },
       { key: 'fellnasenImage', label: 'Fellnasenposing-Bild', type: 'image' },
+      { key: 'actionCrossImage', label: 'Neu ab 2027 (Action Cross) Bild', type: 'image' },
+      { key: 'neu2027Text', label: 'Neu ab 2027 Text', type: 'textarea' },
+      { key: 'crossoverImage', label: 'Auch in 2027 (Crossover) Bild', type: 'image' },
+      { key: 'crossover2027Text', label: 'Auch in 2027 Text', type: 'textarea' },
       { key: 'abverkaufHeadline', label: 'Abverkauf-Überschrift', type: 'text' },
       { key: 'abverkaufDesc', label: 'Abverkauf-Beschreibung', type: 'textarea' },
       { key: 'stationImage', label: 'Dog-Camper-Station-Bild', type: 'image' },
@@ -70,8 +82,18 @@ const SECTION_EDITORS = {
     label: 'Fahrzeuge verwalten',
     fields: [],
   },
+  availability: {
+    label: 'Verfügbarkeit (Iframe & Link)',
+    fields: [
+      { key: 'availabilityTag', label: 'Badge', type: 'text' },
+      { key: 'availabilityHeadline', label: 'Überschrift', type: 'text' },
+      { key: 'availabilityWidgetUrl', label: 'Smarlps Iframe-URL', type: 'text' },
+      { key: 'availabilityCtaLabel', label: 'Button-Text', type: 'text' },
+      { key: 'availabilityCtaHref', label: 'Button-Link', type: 'text' },
+    ],
+  },
   about: {
-    label: 'Über uns',
+    label: 'Über uns & Zähler',
     fields: [
       { key: 'aboutTag', label: 'Über-uns-Badge', type: 'text' },
       { key: 'aboutHeadline', label: 'Über-uns-Überschrift', type: 'text' },
@@ -87,6 +109,12 @@ const SECTION_EDITORS = {
       { key: 'addonsSubheadline', label: 'Zusatzpakete-Unterzeile', type: 'textarea' },
     ],
   },
+  podcast: {
+    label: 'Podcast (Spotify Iframe)',
+    fields: [
+      { key: 'podcastEmbedUrl', label: 'Spotify Embed-Iframe-URL', type: 'text' },
+    ],
+  },
   testimonials: {
     label: 'Kundenstimmen',
     fields: [
@@ -95,12 +123,14 @@ const SECTION_EDITORS = {
     ],
   },
   contact: {
-    label: 'Kontakt & Fußzeile',
+    label: 'Partner, Links & Kontakt',
     fields: [
       { key: 'contactPhone', label: 'Telefonnummer', type: 'text' },
       { key: 'contactEmail', label: 'E-Mail-Adresse', type: 'text' },
       { key: 'contactStreet', label: 'Straße & Hausnummer', type: 'text' },
       { key: 'contactZipCity', label: 'PLZ & Ort', type: 'text' },
+      { key: 'facebookUrl', label: 'Facebook-Link', type: 'text' },
+      { key: 'instagramUrl', label: 'Instagram-Link', type: 'text' },
     ],
   },
 };
@@ -645,10 +675,10 @@ export default function AdminPage() {
                         { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
                         { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview />, edit: 'fleet' },
-                        { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },
+                        { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection />, edit: 'availability' },
                         { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
                         { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
-                        { id: 'podcast', label: 'Podcast', el: <PodcastSection /> },
+                        { id: 'podcast', label: 'Podcast', el: <PodcastSection />, edit: 'podcast' },
                         { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
                         { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
                       ].map((sec) => (
@@ -771,6 +801,244 @@ export default function AdminPage() {
                                 )}
                               </div>
                             ))}
+
+                            {/* Inline Counters Editor inside Über uns Drawer */}
+                            {editingSectionId === 'about' && (() => {
+                              let stats = staticContent.aboutUs.stats;
+                              try {
+                                if (cms.texts?.aboutStatsJson) stats = JSON.parse(cms.texts.aboutStatsJson);
+                              } catch {}
+                              return (
+                                <div className="space-y-3 pt-3 border-t border-[#F4F2E6]">
+                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Zähler / Kennzahlen
+                                  </span>
+                                  {stats.map((st, idx) => (
+                                    <div key={st.id || idx} className="grid grid-cols-3 gap-2">
+                                      <input
+                                        type="text"
+                                        value={st.value}
+                                        placeholder="Zahl"
+                                        onChange={(e) => {
+                                          const next = [...stats];
+                                          next[idx] = { ...st, value: e.target.value };
+                                          setCms({
+                                            ...cms,
+                                            texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
+                                          });
+                                        }}
+                                        className="h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-bold"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={st.label}
+                                        placeholder="Beschriftung"
+                                        onChange={(e) => {
+                                          const next = [...stats];
+                                          next[idx] = { ...st, label: e.target.value };
+                                          setCms({
+                                            ...cms,
+                                            texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
+                                          });
+                                        }}
+                                        className="col-span-2 h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+
+                            {/* Inline Addon Cards Editor inside Zusatzpakete Drawer */}
+                            {editingSectionId === 'addons' && (() => {
+                              let addonsList = staticContent.addons.items;
+                              try {
+                                if (cms.texts?.addonsItemsJson) addonsList = JSON.parse(cms.texts.addonsItemsJson);
+                              } catch {}
+                              return (
+                                <div className="space-y-4 pt-3 border-t border-[#F4F2E6]">
+                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Zusatzpaket-Karten ({addonsList.length})
+                                  </span>
+                                  {addonsList.map((ad, idx) => (
+                                    <div key={ad.id || idx} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                      <input
+                                        type="text"
+                                        value={ad.title}
+                                        placeholder="Titel"
+                                        onChange={(e) => {
+                                          const next = [...addonsList];
+                                          next[idx] = { ...ad, title: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={ad.price || ''}
+                                        placeholder="Preis-Hinweis"
+                                        onChange={(e) => {
+                                          const next = [...addonsList];
+                                          next[idx] = { ...ad, price: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <textarea
+                                        rows={3}
+                                        value={ad.desc}
+                                        onChange={(e) => {
+                                          const next = [...addonsList];
+                                          next[idx] = { ...ad, desc: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <div className="flex gap-2">
+                                        <input
+                                          type="text"
+                                          value={ad.image || ''}
+                                          onChange={(e) => {
+                                            const next = [...addonsList];
+                                            next[idx] = { ...ad, image: e.target.value };
+                                            setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
+                                          }}
+                                          className="flex-1 h-9 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                        />
+                                        <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer">
+                                          <Upload className="w-3 h-3" />
+                                          <span>Bild</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const f = e.target.files?.[0];
+                                              uploadImageFile(f, (url) => {
+                                                const next = [...addonsList];
+                                                next[idx] = { ...ad, image: url };
+                                                setCms((prev) => ({
+                                                  ...prev,
+                                                  texts: { ...prev.texts, addonsItemsJson: JSON.stringify(next) },
+                                                }));
+                                              });
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+
+                            {/* Inline Partner Cards Editor inside Partner & Kontakt Drawer */}
+                            {editingSectionId === 'contact' && (() => {
+                              let partnersList = staticContent.partners.items;
+                              try {
+                                if (cms.texts?.partnersItemsJson) partnersList = JSON.parse(cms.texts.partnersItemsJson);
+                              } catch {}
+                              return (
+                                <div className="space-y-4 pt-3 border-t border-[#F4F2E6]">
+                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Partner-Karten / Linkempfehlungen ({partnersList.length})
+                                  </span>
+                                  {partnersList.map((pt, idx) => (
+                                    <div key={pt.name + idx} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                      <input
+                                        type="text"
+                                        value={pt.name}
+                                        placeholder="Name"
+                                        onChange={(e) => {
+                                          const next = [...partnersList];
+                                          next[idx] = { ...pt, name: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={pt.subtitle || ''}
+                                        placeholder="Untertitel"
+                                        onChange={(e) => {
+                                          const next = [...partnersList];
+                                          next[idx] = { ...pt, subtitle: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <input
+                                          type="text"
+                                          value={pt.phone || ''}
+                                          placeholder="Telefon"
+                                          onChange={(e) => {
+                                            const next = [...partnersList];
+                                            next[idx] = { ...pt, phone: e.target.value };
+                                            setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                          }}
+                                          className="h-9 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                        <input
+                                          type="url"
+                                          value={pt.href || ''}
+                                          placeholder="Website-Link"
+                                          onChange={(e) => {
+                                            const next = [...partnersList];
+                                            next[idx] = { ...pt, href: e.target.value };
+                                            setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                          }}
+                                          className="h-9 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <textarea
+                                        rows={2}
+                                        value={pt.desc || ''}
+                                        placeholder="Beschreibung"
+                                        onChange={(e) => {
+                                          const next = [...partnersList];
+                                          next[idx] = { ...pt, desc: e.target.value };
+                                          setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                        }}
+                                        className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <div className="flex gap-2">
+                                        <input
+                                          type="text"
+                                          value={pt.image || ''}
+                                          onChange={(e) => {
+                                            const next = [...partnersList];
+                                            next[idx] = { ...pt, image: e.target.value };
+                                            setCms({ ...cms, texts: { ...cms.texts, partnersItemsJson: JSON.stringify(next) } });
+                                          }}
+                                          className="flex-1 h-9 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                        />
+                                        <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer">
+                                          <Upload className="w-3 h-3" />
+                                          <span>Bild</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const f = e.target.files?.[0];
+                                              uploadImageFile(f, (url) => {
+                                                const next = [...partnersList];
+                                                next[idx] = { ...pt, image: url };
+                                                setCms((prev) => ({
+                                                  ...prev,
+                                                  texts: { ...prev.texts, partnersItemsJson: JSON.stringify(next) },
+                                                }));
+                                              });
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })()}
 
                             {/* Inline Vehicles Editor inside Seiteninhalte Drawer */}
                             {editingSectionId === 'fleet' && (

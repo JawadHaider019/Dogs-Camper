@@ -1,8 +1,19 @@
 import { siteContent as staticContent } from '@/data/content';
-import { pricingPageData, vehiclePagesData } from '@/data/pages';
+import { RENTAL_OVERVIEW_WIDGET_URL, pricingPageData, vehiclePagesData } from '@/data/pages';
 
 const pick = (value, fallback) =>
   typeof value === 'string' && value.trim() ? value : fallback;
+
+const pickJson = (value, fallback) => {
+  if (!value) return fallback;
+  if (typeof value === 'object') return value;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 const telHref = (display, fallback) => {
   const digits = String(display || '').replace(/[^\d+]/g, '');
@@ -38,6 +49,14 @@ export function mergeSiteData(cms) {
       headlineLine2: pick(texts.heroHeadlineLine2, staticContent.hero.headlineLine2),
       subheadline: pick(texts.heroSubheadline, staticContent.hero.subheadline),
       posterSrc: pick(texts.heroPoster, staticContent.hero.posterSrc),
+      bentoTiles: {
+        leftTop: pick(texts.bentoLeftTop, '/images/fleet-einzelbetten-1.webp'),
+        leftBottom: pick(texts.bentoLeftBottom, '/images/philosophy-dogs.webp'),
+        centerTop: pick(texts.bentoCenterTop, '/images/live/einzelbetten-2.webp'),
+        centerBottom: pick(texts.bentoCenterBottom, '/images/fleet-crossover.webp'),
+        rightTop: pick(texts.bentoRightTop, '/images/fleet-action-cross.webp'),
+        rightBottom: pick(texts.bentoRightBottom, '/images/live/crossover.webp'),
+      },
     },
     welcome: {
       tag: pick(texts.welcomeTag, 'Dog-Camper'),
@@ -57,7 +76,18 @@ export function mergeSiteData(cms) {
         texts.welcomeP2,
         'Unsere Wohnmobile sind neuwertig, top gewartet und bieten dir höchsten Komfort, moderne Technik und eine durchdachte Ausstattung – perfekt für entspannte Reisen mit Hund.',
       ),
+      verkaufImage: pick(texts.verkaufImage, '/images/live/fahrzeugverkauf.webp'),
       fellnasenImage: pick(texts.fellnasenImage, '/images/live/fellnasenposing.webp'),
+      actionCrossImage: pick(texts.actionCrossImage, '/images/live/action-cross.webp'),
+      crossoverImage: pick(texts.crossoverImage, '/images/live/crossover.webp'),
+      neu2027Text: pick(
+        texts.neu2027Text,
+        'Ab Januar 2027 bieten wir unseren Dog-Camper Action Cross an. Ein kompakter kerniger Reisewohnwagen, Länge 590 cm mit max 1.500 KG. Sehr gut ausgestattet mit eletrischer Fußbodenerwärmung, Dusche und Backofen uvm.',
+      ),
+      crossover2027Text: pick(
+        texts.crossover2027Text,
+        'Erlebe den Hymer ML-T 570 Crossover: Das Allrad-Wohnmobil auf Mercedes-Basis mit 190 PS, Automatik und Komplettausstattung. Hunde reisen kostenlos mit – perfekt auch zum Testen vor einem Hymer-Kauf.',
+      ),
     },
     resale: {
       ...staticContent.resale,
@@ -65,18 +95,36 @@ export function mergeSiteData(cms) {
       desc: pick(texts.abverkaufDesc, staticContent.resale.desc),
       image: pick(texts.stationImage, '/images/live/station.webp'),
     },
+    availability: {
+      tag: pick(texts.availabilityTag, 'Verfügbarkeit'),
+      headline: pick(
+        texts.availabilityHeadline,
+        'Gesamtübersicht Verfügbarkeit Dog-Camper',
+      ),
+      widgetUrl: pick(texts.availabilityWidgetUrl, RENTAL_OVERVIEW_WIDGET_URL),
+      ctaLabel: pick(texts.availabilityCtaLabel, 'Verfügbarkeitskalender aller Fahrzeuge'),
+      ctaHref: pick(texts.availabilityCtaHref, '/verfuegbarkeitskalender'),
+    },
     aboutUs: {
       ...staticContent.aboutUs,
       tag: pick(texts.aboutTag, staticContent.aboutUs.tag),
       headline: pick(texts.aboutHeadline, staticContent.aboutUs.headline),
       lead: pick(texts.aboutLead, staticContent.aboutUs.lead),
       image: pick(texts.aboutImage, staticContent.aboutUs.image),
+      stats: pickJson(texts.aboutStatsJson, staticContent.aboutUs.stats),
     },
     addons: {
       ...staticContent.addons,
       tag: pick(texts.addonsTag, staticContent.addons.tag),
       headline: pick(texts.addonsHeadline, staticContent.addons.headline),
       subheadline: pick(texts.addonsSubheadline, staticContent.addons.subheadline),
+      items: pickJson(texts.addonsItemsJson, staticContent.addons.items),
+    },
+    podcast: {
+      embedUrl: pick(
+        texts.podcastEmbedUrl,
+        'https://open.spotify.com/embed/episode/6PfaeolmmDGZ87mJmAkZoq?utm_source=generator&theme=0',
+      ),
     },
     company: {
       ...staticContent.company,
@@ -85,6 +133,12 @@ export function mergeSiteData(cms) {
       email,
       street: pick(texts.contactStreet, staticContent.company.street),
       zipCity: pick(texts.contactZipCity, staticContent.company.zipCity),
+      facebookUrl: pick(texts.facebookUrl, staticContent.company.facebookUrl),
+      instagramUrl: pick(texts.instagramUrl, staticContent.company.instagramUrl),
+    },
+    partners: {
+      ...staticContent.partners,
+      items: pickJson(texts.partnersItemsJson, staticContent.partners.items),
     },
     testimonials: {
       ...staticContent.testimonials,

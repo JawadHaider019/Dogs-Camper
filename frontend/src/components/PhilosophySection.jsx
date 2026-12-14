@@ -224,7 +224,7 @@ export function PhilosophySection() {
               >
                 <motion.img
                   style={{ scale: scrub(frameScale) }}
-                  src="/images/live/fahrzeugverkauf.webp"
+                  src={resolveMediaUrl(welcome.verkaufImage || '/images/live/fahrzeugverkauf.webp')}
                   alt="Dog-Camper Fahrzeugverkauf"
                   className="w-full aspect-[16/10] object-cover will-change-transform transition-transform duration-700 group-hover:scale-105"
                 />
@@ -278,7 +278,7 @@ export function PhilosophySection() {
                 className="absolute inset-0 w-full h-full will-change-transform"
               >
                 <img
-                  src="/images/live/action-cross.webp"
+                  src={resolveMediaUrl(welcome.actionCrossImage || '/images/live/action-cross.webp')}
                   alt="Dog-Camper Action Cross am See"
                   loading="lazy"
                   decoding="async"
@@ -312,9 +312,7 @@ export function PhilosophySection() {
                   Neu ab 2027 :
                 </span>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
-                  Ab Januar 2027 bieten wir unseren Dog-Camper Action Cross an. Ein kompakter
-                  kerniger Reisewohnwagen, Länge 590 cm mit max 1.500 KG. Sehr gut ausgestattet
-                  mit eletrischer Fußbodenerwärmung, Dusche und Backofen uvm.
+                  {welcome.neu2027Text}
                 </p>
               </motion.div>
               {!reduced && (
@@ -346,7 +344,7 @@ export function PhilosophySection() {
                 className="absolute inset-0 w-full h-full will-change-transform"
               >
                 <img
-                  src="/images/live/crossover.webp"
+                  src={resolveMediaUrl(welcome.crossoverImage || '/images/live/crossover.webp')}
                   alt="Crossover Reisen"
                   loading="lazy"
                   decoding="async"
@@ -380,9 +378,7 @@ export function PhilosophySection() {
                   Auch in 2027 :
                 </span>
                 <p className="font-body text-sm sm:text-base text-[#F4F2E6]/95 leading-relaxed">
-                  Erlebe den Hymer ML-T 570 Crossover: Das Allrad-Wohnmobil auf Mercedes-Basis
-                  mit 190 PS, Automatik und Komplettausstattung. Hunde reisen kostenlos mit –
-                  perfekt auch zum Testen vor einem Hymer-Kauf.
+                  {welcome.crossover2027Text}
                 </p>
               </motion.div>
               {!reduced && (
