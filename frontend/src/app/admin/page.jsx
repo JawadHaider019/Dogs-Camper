@@ -14,7 +14,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FileText,
+  FileEdit,
   History,
   Image as ImageIcon,
   KeyRound,
@@ -26,8 +26,51 @@ import {
   Save,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { getApiBase, resolveMediaUrl } from '@/lib/api';
+import { mergeSiteData } from '@/lib/mergeSiteData';
+import { SiteContentProvider } from '@/components/SiteContentProvider';
+import { HeroSection } from '@/components/HeroSection';
+import { PhilosophySection } from '@/components/PhilosophySection';
+import { FleetSection } from '@/components/FleetSection';
+import { AvailabilityWidgetSection } from '@/components/AvailabilityWidgetSection';
+import { AboutSection } from '@/components/AboutSection';
+import { AddonsSection } from '@/components/AddonsSection';
+import { PodcastSection } from '@/components/PodcastSection';
+import { TestimonialsSection } from '@/components/TestimonialsSection';
+import { FooterCurtainStage } from '@/components/FooterCurtainStage';
+
+const SECTION_EDITORS = {
+  hero: {
+    label: 'Hero-Bereich',
+    fields: [
+      { key: 'heroHeadlineLine1', label: 'Hauptüberschrift Zeile 1', type: 'text' },
+      { key: 'heroHeadlineLine2', label: 'Hauptüberschrift Zeile 2', type: 'text' },
+      { key: 'heroSubheadline', label: 'Unterzeile', type: 'textarea' },
+    ],
+  },
+  philosophy: {
+    label: 'Willkommen & Abverkauf',
+    fields: [
+      { key: 'welcomeTag', label: 'Willkommen-Badge', type: 'text' },
+      { key: 'welcomeHeadline', label: 'Willkommen-Überschrift', type: 'text' },
+      { key: 'abverkaufHeadline', label: 'Abverkauf-Überschrift', type: 'text' },
+      { key: 'abverkaufDesc', label: 'Abverkauf-Beschreibung', type: 'textarea' },
+    ],
+  },
+  about: {
+    label: 'Über uns',
+    fields: [{ key: 'aboutHeadline', label: 'Über-uns-Überschrift', type: 'text' }],
+  },
+  contact: {
+    label: 'Kontakt & Fußzeile',
+    fields: [
+      { key: 'contactPhone', label: 'Telefonnummer', type: 'text' },
+      { key: 'contactEmail', label: 'E-Mail-Adresse', type: 'text' },
+    ],
+  },
+};
 
 function slugPreview(str) {
   return String(str || '')
@@ -76,6 +119,7 @@ export default function AdminPage() {
   const [overview, setOverview] = useState(null);
   const [uploads, setUploads] = useState([]);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [editingSectionId, setEditingSectionId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -354,7 +398,7 @@ export default function AdminPage() {
 
   const tabs = [
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
-    { id: 'texts', label: 'Texte & Sektionen', Icon: FileText },
+    { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit },
     { id: 'vehicles', label: 'Fahrzeuge', Icon: Car },
     { id: 'pricing', label: 'Preise', Icon: Euro },
     { id: 'reviews', label: 'Kundenstimmen', Icon: MessageSquareQuote },
@@ -527,58 +571,138 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* 1. TEXTE */}
+              {/* 1. LIVE VISUAL SECTION EDITOR (matching CVB-Office / CVB-Tool) */}
               {activeTab === 'texts' && (
-                <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                      Seiten-Texte &amp; Kontaktdaten bearbeiten
-                    </h2>
+                <div className="space-y-4">
+                  <div className="bg-white border border-[#A09048]/35 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs sm:text-sm font-body text-[#585828]">
+                      Klicke bei einer Sektion auf <strong className="text-[#384808]">Bearbeiten</strong>, um Texte live zu ändern. Danach oben auf <strong className="text-[#384808]">Alles speichern</strong> klicken.
+                    </div>
                     <Link
                       href="/"
                       target="_blank"
                       className="text-xs font-spartan font-bold uppercase text-[#889028] hover:text-[#384808] no-underline"
                     >
-                      Live-Vorschau öffnen ↗
+                      Live-Website öffnen ↗
                     </Link>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
-                      ['heroHeadline', 'Hero Hauptüberschrift'],
-                      ['heroSubheadline', 'Hero Unterzeile'],
-                      ['welcomeHeadline', 'Willkommen Überschrift'],
-                      ['abverkaufHeadline', 'Abverkauf Überschrift'],
-                      ['abverkaufDesc', 'Abverkauf Beschreibung'],
-                      ['aboutHeadline', 'Über uns Überschrift'],
-                      ['contactPhone', 'Telefonnummer'],
-                      ['contactEmail', 'E-Mail-Adresse'],
-                    ].map(([key, label]) => (
-                      <div key={key} className={key.includes('Desc') ? 'md:col-span-2' : ''}>
-                        <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1">
-                          {label}
-                        </label>
-                        {key.includes('Desc') || key.includes('Subheadline') ? (
-                          <textarea
-                            rows={3}
-                            value={cms.texts?.[key] || ''}
-                            onChange={(e) =>
-                              setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
-                            }
-                            className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                          />
-                        ) : (
-                          <input
-                            type="text"
-                            value={cms.texts?.[key] || ''}
-                            onChange={(e) =>
-                              setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
-                            }
-                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                          />
-                        )}
+
+                  <SiteContentProvider value={mergeSiteData(cms)}>
+                    <div className="border border-[#A09048]/40 bg-white overflow-hidden shadow-lg">
+                      {[
+                        { id: 'hero', label: 'Hero', el: <HeroSection />, edit: 'hero' },
+                        { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
+                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
+                        { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },
+                        { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
+                        { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection /> },
+                        { id: 'podcast', label: 'Podcast', el: <PodcastSection /> },
+                        { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, tab: 'reviews' },
+                        { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
+                      ].map((sec) => (
+                        <div key={sec.id} className="relative group border-b border-[#A09048]/20">
+                          {(sec.edit || sec.tab) && (
+                            <div className="absolute top-4 right-4 z-30">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  sec.edit
+                                    ? setEditingSectionId(sec.edit)
+                                    : setActiveTab(sec.tab)
+                                }
+                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#242E05]/95 hover:bg-[#384808] text-white border border-[#A09048] shadow-2xl backdrop-blur-md font-spartan font-extrabold text-xs uppercase tracking-wider transition-all hover:scale-105 cursor-pointer"
+                              >
+                                <span className="w-5 h-5 rounded-full bg-[#889028] text-white flex items-center justify-center shrink-0">
+                                  <FileEdit className="w-3 h-3" />
+                                </span>
+                                <span>{sec.label} bearbeiten</span>
+                              </button>
+                            </div>
+                          )}
+                          <div className="pointer-events-none select-none">{sec.el}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </SiteContentProvider>
+
+                  {/* Slide-out Section Edit Drawer */}
+                  {editingSectionId && SECTION_EDITORS[editingSectionId] && (
+                    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
+                      <div className="w-full max-w-md bg-white h-full shadow-2xl border-l border-[#A09048]/40 flex flex-col justify-between overflow-y-auto">
+                        <div className="p-6 space-y-5">
+                          <div className="flex items-center justify-between border-b border-[#F4F2E6] pb-4">
+                            <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                              {SECTION_EDITORS[editingSectionId].label}
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => setEditingSectionId(null)}
+                              className="p-2 text-[#585828] hover:text-[#384808] bg-transparent border-0 cursor-pointer"
+                              aria-label="Schließen"
+                            >
+                              <X className="w-5 h-5" />
+                            </button>
+                          </div>
+
+                          <div className="space-y-4">
+                            {SECTION_EDITORS[editingSectionId].fields.map((f) => (
+                              <div key={f.key}>
+                                <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1.5">
+                                  {f.label}
+                                </label>
+                                {f.type === 'textarea' ? (
+                                  <textarea
+                                    rows={4}
+                                    value={cms.texts?.[f.key] || ''}
+                                    onChange={(e) =>
+                                      setCms({
+                                        ...cms,
+                                        texts: { ...cms.texts, [f.key]: e.target.value },
+                                      })
+                                    }
+                                    className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
+                                  />
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={cms.texts?.[f.key] || ''}
+                                    onChange={(e) =>
+                                      setCms({
+                                        ...cms,
+                                        texts: { ...cms.texts, [f.key]: e.target.value },
+                                      })
+                                    }
+                                    className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
+                                  />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="p-5 border-t border-[#F4F2E6] bg-[#F4F2E6]/40 flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingSectionId(null)}
+                            className="px-4 py-2.5 bg-white border border-[#A09048]/40 text-[#384808] font-spartan font-bold text-xs uppercase cursor-pointer"
+                          >
+                            Fertig
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await saveCms();
+                              setEditingSectionId(null);
+                            }}
+                            disabled={saving}
+                            className="px-5 py-2.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase cursor-pointer"
+                          >
+                            {saving ? 'Speichere…' : 'Speichern'}
+                          </button>
+                        </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
               )}
 
