@@ -712,7 +712,6 @@ export default function AdminPage() {
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
     { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit },
     { id: 'blog', label: 'Blog', Icon: BookOpen },
-    { id: 'images', label: 'Mediathek', Icon: ImageIcon },
     { id: 'history', label: 'Verlauf & Konto', Icon: History },
   ];
 
@@ -2990,77 +2989,6 @@ export default function AdminPage() {
                   uploadImageFile={uploadImageFile}
                   saving={saving}
                 />
-              )}
-
-              {/* 6. MEDIATHEK */}
-              {activeTab === 'images' && (
-                <div className="space-y-6">
-                  <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-4">
-                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                      Mediathek (PostgreSQL WebP-Speicher)
-                    </h2>
-                    <p className="font-body text-sm text-[#585828] m-0">
-                      Jedes hochgeladene Bild wird automatisch auf maximal 1.600 px Breite skaliert, als WebP komprimiert und direkt in der Datenbank gespeichert.
-                    </p>
-
-                    <label className="inline-flex items-center gap-2 px-5 py-3 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors">
-                      <Upload className="w-4 h-4" />
-                      <span>{uploading ? 'Verarbeite Bild…' : 'Neues Bild hochladen'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => uploadImageFile(e.target.files?.[0])}
-                      />
-                    </label>
-
-                    {uploadedUrl && (
-                      <div className="p-4 bg-[#F4F2E6] border border-[#A09048]/40 space-y-3">
-                        <div className="text-xs font-mono text-[#384808] break-all">
-                          Bild-URL: <strong>{uploadedUrl}</strong>
-                        </div>
-                        <img
-                          src={resolveMediaUrl(uploadedUrl)}
-                          alt="Vorschau"
-                          loading="lazy"
-                          decoding="async"
-                          className="max-h-56 border border-[#A09048]/35 object-contain bg-white"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {uploads.length > 0 && (
-                    <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
-                      <h3 className="font-spartan font-extrabold uppercase text-base text-[#384808] m-0">
-                        Hochgeladene Bilder ({uploads.length})
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                        {uploads.map((u) => (
-                          <div key={u.filename} className="border border-[#A09048]/30 bg-[#F4F2E6]/40 p-2 space-y-2">
-                            <img
-                              src={resolveMediaUrl(u.url)}
-                              alt={u.filename}
-                              loading="lazy"
-                              className="w-full aspect-square object-cover bg-white"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(u.url);
-                                setStatusMsg(`URL kopiert: ${u.url}`);
-                              }}
-                              className="w-full inline-flex items-center justify-center gap-1 py-1.5 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer"
-                            >
-                              <Copy className="w-3 h-3" />
-                              <span>URL kopieren</span>
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
               )}
 
               {/* 7. VERLAUF & KONTO */}
