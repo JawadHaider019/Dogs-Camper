@@ -991,7 +991,7 @@ export default function AdminPage() {
                         ))}
 
                       {activePage === 'preise' && (
-                        <div className="pointer-events-none select-none">
+                        <div>
                           <PreiseSections
                             adminPreview
                             onEditSection={(secId) => setEditingSectionId(secId)}
@@ -1000,7 +1000,7 @@ export default function AdminPage() {
                       )}
 
                       {activePage === 'fahrzeugvorstellung' && (
-                        <div className="pointer-events-none select-none">
+                        <div>
                           <FahrzeugvorstellungSections
                             adminPreview
                             onEditSection={(secId) => setEditingSectionId(secId)}
@@ -1009,7 +1009,7 @@ export default function AdminPage() {
                       )}
 
                       {activePage === 'verfuegbarkeit' && (
-                        <div className="pointer-events-none select-none">
+                        <div>
                           <VerfuegbarkeitSections
                             adminPreview
                             onEditSection={(secId) => setEditingSectionId(secId)}
@@ -2475,6 +2475,66 @@ export default function AdminPage() {
                                           }}
                                           className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
                                         />
+                                        <input
+                                          type="text"
+                                          value={s.note || ''}
+                                          placeholder="Hinweis (optional)"
+                                          onChange={(e) => {
+                                            const next = [...seasons];
+                                            next[i] = { ...s, note: e.target.value };
+                                            updatePricing({ seasons: next });
+                                          }}
+                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Saison-Bild URL / Upload
+                                          </label>
+                                          <div className="flex items-center gap-2">
+                                            {s.image && (
+                                              <img
+                                                src={resolveMediaUrl(s.image)}
+                                                alt={s.label || 'Saison'}
+                                                className="w-10 h-10 object-cover border border-[#A09048]/40 shrink-0"
+                                              />
+                                            )}
+                                            <input
+                                              type="text"
+                                              value={s.image || ''}
+                                              onChange={(e) => {
+                                                const next = [...seasons];
+                                                next[i] = { ...s, image: e.target.value };
+                                                updatePricing({ seasons: next });
+                                              }}
+                                              className="flex-1 h-8 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                            />
+                                            <label className="inline-flex items-center gap-1 px-3 h-8 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer shrink-0">
+                                              <Upload className="w-3 h-3" />
+                                              <span>Bild</span>
+                                              <input
+                                                type="file"
+                                                accept="image/*"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                  const f = e.target.files?.[0];
+                                                  uploadImageFile(f, (url) => {
+                                                    setCms((prev) => {
+                                                      const curPricing = prev.pricing || {};
+                                                      const curSeasons = [
+                                                        ...(curPricing.seasons || pricingPageData.seasons),
+                                                      ];
+                                                      curSeasons[i] = { ...curSeasons[i], image: url };
+                                                      return {
+                                                        ...prev,
+                                                        pricing: { ...curPricing, seasons: curSeasons },
+                                                      };
+                                                    });
+                                                  });
+                                                }}
+                                              />
+                                            </label>
+                                          </div>
+                                        </div>
                                       </div>
                                     ))}
                                   </div>
