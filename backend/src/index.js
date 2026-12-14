@@ -8,7 +8,7 @@ import { env } from './env.js';
 import { query, withTransaction } from './db.js';
 import { runMigrations } from './migrate.js';
 import { ensureSeedData } from './seed.js';
-import { COOKIE_NAME, login, logout, sessionCookieOptions } from './auth.js';
+import { COOKIE_NAME, hashPassword, login, logout, sessionCookieOptions, upsertAdmin } from './auth.js';
 import { allowServiceRead, attachAdmin, requireAuth } from './middleware/requireAuth.js';
 
 const app = express();
@@ -165,114 +165,250 @@ app.get('/api/cms', async (req, res) => {
   }
 });
 
-// ---- CMS Write (Admin only, transactional) ----
+async function readFullCmsSnapshot(runner = query) {
+  const fn = typeof runner === 'function' ? runner : (sql, params) => runner.query(sql, params);
+  const [textsRes, vehiclesRes, pricingRes, reviewsRes, blogRes] = await Promise.all([
+    fn('SELECT key, value FROM texts'),
+    fn('SELECT id, visible, data FROM vehicles ORDER BY position ASC'),
+    fn("SELECT data FROM pricing WHERE key = 'main'"),
+    fn('SELECT id, quote, author, meta, image FROM reviews ORDER BY position ASC, id ASC'),
+    fn(
+      'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC',
+    ),
+  ]);
+
+  return {
+    texts: Object.fromEntries(textsRes.rows.map((r) => [r.key, r.value])),
+    vehicles: vehiclesRes.rows.map((r) => ({ ...r.data, id: r.id, visible: r.visible })),
+    pricing: pricingRes.rows[0]?.data || {},
+    reviews: reviewsRes.rows.map((r) => ({
+      id: `review-${r.id}`,
+      quote: r.quote,
+      author: r.author,
+      meta: r.meta,
+      image: r.image,
+    })),
+    blogPosts: blogRes.rows.map((p) => ({
+      id: `post-${p.id}`,
+      slug: p.slug,
+      title: p.title,
+      date: (p.published_at || p.created_at).toISOString().slice(0, 10),
+      excerpt: p.excerpt,
+      content: p.content,
+      coverImage: p.cover_image,
+      published: p.published,
+    })),
+  };
+}
+
+async function applyCmsSnapshot(client, { texts, vehicles, pricing, reviews, blogPosts }) {
+  if (texts && typeof texts === 'object') {
+    for (const [k, v] of Object.entries(texts)) {
+      await client.query(
+        `INSERT INTO texts (key, value, updated_at) VALUES ($1, $2, now())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+        [k, String(v ?? '')],
+      );
+    }
+  }
+
+  if (Array.isArray(vehicles)) {
+    await client.query('DELETE FROM vehicles');
+    for (let i = 0; i < vehicles.length; i++) {
+      const v = vehicles[i];
+      const id = v.id || `fahrzeug-${i + 1}`;
+      await client.query(
+        'INSERT INTO vehicles (id, position, visible, data, updated_at) VALUES ($1, $2, $3, $4, now())',
+        [id, i, v.visible !== false, JSON.stringify({ ...v, id })],
+      );
+    }
+  }
+
+  if (pricing && typeof pricing === 'object') {
+    await client.query(
+      `INSERT INTO pricing (key, data, updated_at) VALUES ('main', $1, now())
+       ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+      [JSON.stringify(pricing)],
+    );
+  }
+
+  if (Array.isArray(reviews)) {
+    await client.query('DELETE FROM reviews');
+    for (let i = 0; i < reviews.length; i++) {
+      const r = reviews[i];
+      await client.query(
+        'INSERT INTO reviews (position, quote, author, meta, image) VALUES ($1, $2, $3, $4, $5)',
+        [i, r.quote || '', r.author || '', r.meta || '', r.image || ''],
+      );
+    }
+  }
+
+  if (Array.isArray(blogPosts)) {
+    await client.query('DELETE FROM blog_posts');
+    for (const p of blogPosts) {
+      const slug = slugify(p.slug || p.title);
+      const pubDate = p.date ? new Date(p.date) : new Date();
+      await client.query(
+        `INSERT INTO blog_posts (slug, title, excerpt, content, cover_image, published, published_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+        [
+          slug,
+          p.title || 'Ohne Titel',
+          p.excerpt || '',
+          p.content || '',
+          p.coverImage || '',
+          Boolean(p.published),
+          Boolean(p.published) ? pubDate : null,
+        ],
+      );
+    }
+  }
+}
+
+// ---- CMS Write (Admin only, transactional + version snapshot & audit log) ----
 app.put('/api/cms', requireAuth, async (req, res) => {
   try {
-    const { texts, vehicles, pricing, reviews, blogPosts } = req.body || {};
+    const payload = req.body || {};
 
     await withTransaction(async (client) => {
-      if (texts && typeof texts === 'object') {
-        for (const [k, v] of Object.entries(texts)) {
-          await client.query(
-            `INSERT INTO texts (key, value, updated_at) VALUES ($1, $2, now())
-             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-            [k, String(v ?? '')],
-          );
-        }
-      }
+      const previous = await readFullCmsSnapshot(client);
+      await client.query(
+        'INSERT INTO content_versions (snapshot, created_by) VALUES ($1, $2)',
+        [JSON.stringify(previous), req.admin.email],
+      );
+      await client.query(
+        `DELETE FROM content_versions
+          WHERE id NOT IN (SELECT id FROM content_versions ORDER BY created_at DESC LIMIT 20)`,
+      );
 
-      if (Array.isArray(vehicles)) {
-        await client.query('DELETE FROM vehicles');
-        for (let i = 0; i < vehicles.length; i++) {
-          const v = vehicles[i];
-          const id = v.id || `fahrzeug-${i + 1}`;
-          await client.query(
-            'INSERT INTO vehicles (id, position, visible, data, updated_at) VALUES ($1, $2, $3, $4, now())',
-            [id, i, v.visible !== false, JSON.stringify({ ...v, id })],
-          );
-        }
-      }
+      await applyCmsSnapshot(client, payload);
 
-      if (pricing && typeof pricing === 'object') {
-        await client.query(
-          `INSERT INTO pricing (key, data, updated_at) VALUES ('main', $1, now())
-           ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-          [JSON.stringify(pricing)],
-        );
-      }
-
-      if (Array.isArray(reviews)) {
-        await client.query('DELETE FROM reviews');
-        for (let i = 0; i < reviews.length; i++) {
-          const r = reviews[i];
-          await client.query(
-            'INSERT INTO reviews (position, quote, author, meta, image) VALUES ($1, $2, $3, $4, $5)',
-            [i, r.quote || '', r.author || '', r.meta || '', r.image || ''],
-          );
-        }
-      }
-
-      if (Array.isArray(blogPosts)) {
-        await client.query('DELETE FROM blog_posts');
-        for (const p of blogPosts) {
-          const slug = slugify(p.slug || p.title);
-          const pubDate = p.date ? new Date(p.date) : new Date();
-          await client.query(
-            `INSERT INTO blog_posts (slug, title, excerpt, content, cover_image, published, published_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
-            [
-              slug,
-              p.title || 'Ohne Titel',
-              p.excerpt || '',
-              p.content || '',
-              p.coverImage || '',
-              Boolean(p.published),
-              Boolean(p.published) ? pubDate : null,
-            ],
-          );
-        }
-      }
+      await client.query(
+        'INSERT INTO audit_log (action, actor, details) VALUES ($1, $2, $3)',
+        [
+          'CMS_UPDATED',
+          req.admin.email,
+          JSON.stringify({
+            vehicles: Array.isArray(payload.vehicles) ? payload.vehicles.length : undefined,
+            blogPosts: Array.isArray(payload.blogPosts) ? payload.blogPosts.length : undefined,
+            reviews: Array.isArray(payload.reviews) ? payload.reviews.length : undefined,
+          }),
+        ],
+      );
     });
 
-    // Return fresh state
-    const [textsRes, vehiclesRes, pricingRes, reviewsRes, blogRes] = await Promise.all([
-      query('SELECT key, value FROM texts'),
-      query('SELECT id, visible, data FROM vehicles ORDER BY position ASC'),
-      query("SELECT data FROM pricing WHERE key = 'main'"),
-      query('SELECT id, quote, author, meta, image FROM reviews ORDER BY position ASC, id ASC'),
-      query(
-        'SELECT id, slug, title, excerpt, content, cover_image, published, published_at, created_at FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC',
-      ),
-    ]);
-
-    res.json({
-      ok: true,
-      data: {
-        texts: Object.fromEntries(textsRes.rows.map((r) => [r.key, r.value])),
-        vehicles: vehiclesRes.rows.map((r) => ({ ...r.data, id: r.id, visible: r.visible })),
-        pricing: pricingRes.rows[0]?.data || {},
-        reviews: reviewsRes.rows.map((r) => ({
-          id: `review-${r.id}`,
-          quote: r.quote,
-          author: r.author,
-          meta: r.meta,
-          image: r.image,
-        })),
-        blogPosts: blogRes.rows.map((p) => ({
-          id: `post-${p.id}`,
-          slug: p.slug,
-          title: p.title,
-          date: (p.published_at || p.created_at).toISOString().slice(0, 10),
-          excerpt: p.excerpt,
-          content: p.content,
-          coverImage: p.cover_image,
-          published: p.published,
-        })),
-      },
-    });
+    const data = await readFullCmsSnapshot();
+    res.json({ ok: true, data });
   } catch (err) {
     console.error('[cms/put]', err);
     res.status(500).json({ error: 'Daten konnten nicht gespeichert werden.' });
+  }
+});
+
+// ---- Admin Dashboard Stats, Versions, Audit & Password Change ----
+app.get('/api/admin/overview', requireAuth, async (_req, res) => {
+  try {
+    const [vCount, bCount, rCount, uCount, versionsRes, auditRes] = await Promise.all([
+      query('SELECT count(*)::int AS total, count(*) FILTER (WHERE visible)::int AS visible FROM vehicles'),
+      query('SELECT count(*)::int AS total, count(*) FILTER (WHERE published)::int AS published FROM blog_posts'),
+      query('SELECT count(*)::int AS total FROM reviews'),
+      query('SELECT count(*)::int AS total, COALESCE(sum(byte_size), 0)::bigint AS bytes FROM uploads'),
+      query('SELECT id, created_by, created_at FROM content_versions ORDER BY created_at DESC LIMIT 15'),
+      query('SELECT id, action, actor, details, created_at FROM audit_log ORDER BY created_at DESC LIMIT 25'),
+    ]);
+
+    res.json({
+      stats: {
+        vehiclesTotal: vCount.rows[0].total,
+        vehiclesVisible: vCount.rows[0].visible,
+        blogTotal: bCount.rows[0].total,
+        blogPublished: bCount.rows[0].published,
+        reviewsTotal: rCount.rows[0].total,
+        uploadsTotal: uCount.rows[0].total,
+        uploadsBytes: Number(uCount.rows[0].bytes || 0),
+      },
+      versions: versionsRes.rows,
+      auditLog: auditRes.rows,
+    });
+  } catch (err) {
+    console.error('[admin/overview]', err);
+    res.status(500).json({ error: 'Übersicht konnte nicht geladen werden.' });
+  }
+});
+
+app.post('/api/admin/versions/:id/restore', requireAuth, async (req, res) => {
+  try {
+    const versionId = Number(req.params.id);
+    if (!Number.isInteger(versionId)) {
+      return res.status(400).json({ error: 'Ungültige Versions-ID.' });
+    }
+
+    const { rows } = await query('SELECT snapshot FROM content_versions WHERE id = $1', [versionId]);
+    if (!rows[0]) {
+      return res.status(404).json({ error: 'Version nicht gefunden.' });
+    }
+
+    await withTransaction(async (client) => {
+      await applyCmsSnapshot(client, rows[0].snapshot);
+      await client.query(
+        'INSERT INTO audit_log (action, actor, details) VALUES ($1, $2, $3)',
+        ['VERSION_RESTORED', req.admin.email, JSON.stringify({ versionId })],
+      );
+    });
+
+    const data = await readFullCmsSnapshot();
+    res.json({ ok: true, data });
+  } catch (err) {
+    console.error('[admin/restore]', err);
+    res.status(500).json({ error: 'Version konnte nicht wiederhergestellt werden.' });
+  }
+});
+
+app.post('/api/auth/change-password', requireAuth, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword || String(newPassword).length < 12) {
+      return res.status(400).json({
+        error: 'Das neue Passwort muss mindestens 12 Zeichen haben.',
+      });
+    }
+
+    const verified = await login({
+      email: req.admin.email,
+      password: currentPassword,
+      userAgent: req.get('user-agent'),
+      ip: req.ip,
+    });
+    if (!verified) {
+      return res.status(401).json({ error: 'Aktuelles Passwort ist nicht korrekt.' });
+    }
+    await logout(verified.token).catch(() => {});
+
+    await upsertAdmin(req.admin.email, String(newPassword));
+    await query('INSERT INTO audit_log (action, actor) VALUES ($1, $2)', [
+      'PASSWORD_CHANGED',
+      req.admin.email,
+    ]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[auth/change-password]', err);
+    res.status(500).json({ error: 'Passwort konnte nicht geändert werden.' });
+  }
+});
+
+app.get('/api/uploads', requireAuth, async (_req, res) => {
+  try {
+    const { rows } = await query(
+      'SELECT filename, byte_size, width, height, created_at FROM uploads ORDER BY created_at DESC LIMIT 60',
+    );
+    res.json({
+      items: rows.map((r) => ({
+        ...r,
+        url: `/api/uploads/${r.filename}`,
+      })),
+    });
+  } catch {
+    res.status(500).json({ error: 'Bilder konnten nicht geladen werden.' });
   }
 });
 

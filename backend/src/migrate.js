@@ -98,6 +98,27 @@ const MIGRATIONS = [
       );
     `,
   },
+  {
+    version: '002_versions_and_audit',
+    sql: `
+      CREATE TABLE content_versions (
+        id          bigserial PRIMARY KEY,
+        snapshot    jsonb       NOT NULL,
+        created_by  text        NOT NULL DEFAULT '',
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX content_versions_created_idx ON content_versions (created_at DESC);
+
+      CREATE TABLE audit_log (
+        id          bigserial PRIMARY KEY,
+        action      text        NOT NULL,
+        actor       text        NOT NULL DEFAULT '',
+        details     jsonb,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX audit_log_created_idx ON audit_log (created_at DESC);
+    `,
+  },
 ];
 
 async function appliedVersions(client) {

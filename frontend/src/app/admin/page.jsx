@@ -1,20 +1,28 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { siteContent } from '@/data/content';
 import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   Car,
   Check,
+  Copy,
+  Database,
   Euro,
+  ExternalLink,
   Eye,
   EyeOff,
   FileText,
+  History,
   Image as ImageIcon,
+  KeyRound,
+  LayoutDashboard,
   LogOut,
   MessageSquareQuote,
   Plus,
+  RotateCcw,
   Save,
   Trash2,
   Upload,
@@ -32,19 +40,66 @@ function slugPreview(str) {
     .replace(/^-+|-+$/g, '');
 }
 
+function moveItem(list, index, dir) {
+  const target = index + dir;
+  if (target < 0 || target >= list.length) return list;
+  const next = [...list];
+  const [item] = next.splice(index, 1);
+  next.splice(target, 0, item);
+  return next;
+}
+
+function formatDateDe(val) {
+  if (!val) return '–';
+  try {
+    return new Date(val).toLocaleString('de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return String(val);
+  }
+}
+
 export default function AdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
 
   const [cms, setCms] = useState(null);
-  const [activeTab, setActiveTab] = useState('texts');
+  const [overview, setOverview] = useState(null);
+  const [uploads, setUploads] = useState([]);
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState('');
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState('');
+
+  const loadAdminData = useCallback(async () => {
+    const base = getApiBase();
+    const [cmsRes, ovRes, upRes] = await Promise.all([
+      fetch(`${base}/api/cms`, { credentials: 'include' }),
+      fetch(`${base}/api/admin/overview`, { credentials: 'include' }),
+      fetch(`${base}/api/uploads`, { credentials: 'include' }),
+    ]);
+    if (cmsRes.ok) setCms(await cmsRes.json());
+    if (ovRes.ok) setOverview(await ovRes.json());
+    if (upRes.ok) {
+      const upJson = await upRes.json();
+      setUploads(upJson.items || []);
+    }
+  }, []);
 
   useEffect(() => {
     fetch(`${getApiBase()}/api/auth/session`, { credentials: 'include' })
@@ -58,10 +113,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!authenticated) return;
-    fetch(`${getApiBase()}/api/cms`, { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => setCms(d));
-  }, [authenticated]);
+    loadAdminData();
+  }, [authenticated, loadAdminData]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -88,11 +141,13 @@ export default function AdminPage() {
     });
     setAuthenticated(false);
     setCms(null);
+    setOverview(null);
   };
 
   const saveCms = async (nextCms = cms) => {
     setSaving(true);
     setStatusMsg('');
+    setErrorMsg('');
     try {
       const res = await fetch(`${getApiBase()}/api/cms`, {
         method: 'PUT',
@@ -103,19 +158,63 @@ export default function AdminPage() {
       if (res.ok) {
         const json = await res.json();
         setCms(json.data);
-        setStatusMsg('Änderungen gespeichert und sofort live!');
-        setTimeout(() => setStatusMsg(''), 3500);
+        setStatusMsg('Änderungen in PostgreSQL gespeichert und sofort live!');
+        loadAdminData();
+        setTimeout(() => setStatusMsg(''), 4000);
       } else {
-        setStatusMsg('Fehler beim Speichern.');
+        const data = await res.json().catch(() => ({}));
+        setErrorMsg(data.error || 'Fehler beim Speichern.');
       }
     } finally {
       setSaving(false);
     }
   };
 
+  const restoreVersion = async (versionId) => {
+    setSaving(true);
+    setStatusMsg('');
+    setErrorMsg('');
+    try {
+      const res = await fetch(`${getApiBase()}/api/admin/versions/${versionId}/restore`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setCms(json.data);
+        setStatusMsg(`Version #${versionId} wiederhergestellt!`);
+        loadAdminData();
+      } else {
+        setErrorMsg('Version konnte nicht wiederhergestellt werden.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwMsg('');
+    const res = await fetch(`${getApiBase()}/api/auth/change-password`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setPwMsg('Passwort erfolgreich geändert.');
+      setCurrentPassword('');
+      setNewPassword('');
+    } else {
+      setPwMsg(data.error || 'Passwort konnte nicht geändert werden.');
+    }
+  };
+
   const uploadImageFile = async (file, onSuccess) => {
     if (!file) return;
     setUploading(true);
+    setErrorMsg('');
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -128,9 +227,10 @@ export default function AdminPage() {
       if (res.ok && data.url) {
         setUploadedUrl(data.url);
         onSuccess?.(data.url);
-        setStatusMsg('Bild verkleinert, komprimiert & hochgeladen!');
+        setStatusMsg('Bild verkleinert, komprimiert & in PostgreSQL gespeichert!');
+        loadAdminData();
       } else {
-        setStatusMsg(data.error || 'Upload fehlgeschlagen.');
+        setErrorMsg(data.error || 'Upload fehlgeschlagen.');
       }
     } finally {
       setUploading(false);
@@ -153,7 +253,7 @@ export default function AdminPage() {
         <div className="w-full max-w-md bg-white border border-[#A09048]/45 p-7 sm:p-9 shadow-2xl space-y-6">
           <div className="flex items-center gap-3">
             <img
-              src={siteContent.brand.logo}
+              src="/images/dog-camper-logo.png"
               alt="Dog-Camper"
               className="w-12 h-12 object-contain"
             />
@@ -186,7 +286,7 @@ export default function AdminPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="name@dog-camper.de"
+                placeholder="admin@dog-camper.de"
                 className="w-full h-11 px-3.5 bg-[#F4F2E6]/60 border border-[#A09048]/45 text-[#384808] font-body text-sm focus:outline-none focus:border-[#384808]"
               />
             </div>
@@ -198,17 +298,31 @@ export default function AdminPage() {
               >
                 Passwort
               </label>
-              <input
-                id="admin-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                placeholder="Admin-Passwort eingeben"
-                className="w-full h-11 px-3.5 bg-[#F4F2E6]/60 border border-[#A09048]/45 text-[#384808] font-body text-sm focus:outline-none focus:border-[#384808]"
-              />
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder="Admin-Passwort eingeben"
+                  className="w-full h-11 pl-3.5 pr-11 bg-[#F4F2E6]/60 border border-[#A09048]/45 text-[#384808] font-body text-sm focus:outline-none focus:border-[#384808]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  className="absolute right-0 top-0 h-11 w-11 inline-flex items-center justify-center text-[#585828] hover:text-[#384808] bg-transparent border-0 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {loginError && (
@@ -239,33 +353,35 @@ export default function AdminPage() {
   }
 
   const tabs = [
-    { id: 'texts', label: 'Texte', Icon: FileText },
+    { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
+    { id: 'texts', label: 'Texte & Sektionen', Icon: FileText },
     { id: 'vehicles', label: 'Fahrzeuge', Icon: Car },
     { id: 'pricing', label: 'Preise', Icon: Euro },
     { id: 'reviews', label: 'Kundenstimmen', Icon: MessageSquareQuote },
     { id: 'blog', label: 'Blog', Icon: BookOpen },
-    { id: 'images', label: 'Bilder', Icon: ImageIcon },
+    { id: 'images', label: 'Mediathek', Icon: ImageIcon },
+    { id: 'history', label: 'Verlauf & Konto', Icon: History },
   ];
 
   return (
     <div className="min-h-screen bg-[#F4F2E6]/50 text-[#384808] flex flex-col">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#172002] text-white border-b border-[#A09048]/40 px-4 sm:px-8 py-3.5">
-        <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-[#172002] text-white border-b border-[#A09048]/40 px-4 sm:px-6 py-3">
+        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="w-9 h-9 bg-white rounded-lg p-1 grid place-items-center shrink-0">
               <img
-                src={siteContent.brand.logo}
+                src="/images/dog-camper-logo.png"
                 alt="Dog-Camper"
                 className="w-7 h-7 object-contain"
               />
             </span>
             <div>
               <div className="font-spartan font-extrabold uppercase text-sm sm:text-base leading-none">
-                Dog-Camper Verwaltung
+                Dog-Camper CMS
               </div>
               <div className="text-[11px] text-[#A09048]">
-                Texte, Fahrzeuge, Preise, Bewertungen &amp; Blog
+                CVB-Verwaltung • PostgreSQL Live
               </div>
             </div>
           </div>
@@ -274,9 +390,10 @@ export default function AdminPage() {
             <Link
               href="/"
               target="_blank"
-              className="px-3 py-2 bg-[#384808] border border-[#A09048]/40 text-white hover:bg-[#A09048] hover:text-[#172002] font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#384808] border border-[#A09048]/40 text-white hover:bg-[#A09048] hover:text-[#172002] font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
             >
-              Website ansehen
+              <span>Website</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </Link>
 
             <button
@@ -286,7 +403,7 @@ export default function AdminPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Speichere…' : 'Speichern'}</span>
+              <span>{saving ? 'Speichere…' : 'Alles speichern'}</span>
             </button>
 
             <button
@@ -301,18 +418,22 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {/* Status Banner */}
+      {/* Banners */}
       {statusMsg && (
         <div className="bg-[#384808] text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
           <Check className="w-4 h-4 inline mr-1.5 text-[#A09048]" />
           {statusMsg}
         </div>
       )}
+      {errorMsg && (
+        <div className="bg-red-700 text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
+          {errorMsg}
+        </div>
+      )}
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8">
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 pb-4 border-b border-[#A09048]/30">
+      {/* Sidebar + Main Area */}
+      <div className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside className="lg:col-span-3 xl:col-span-2 bg-white border border-[#A09048]/35 p-2.5 flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-20">
           {tabs.map((tab) => {
             const Icon = tab.Icon;
             const active = activeTab === tab.id;
@@ -321,650 +442,886 @@ export default function AdminPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 font-spartan font-extrabold text-xs uppercase tracking-wider border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2.5 px-3.5 py-2.5 font-spartan font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap text-left ${
                   active
-                    ? 'bg-[#384808] border-[#384808] text-white'
-                    : 'bg-white border-[#A09048]/40 text-[#384808] hover:bg-[#A09048]/20'
+                    ? 'bg-[#384808] text-white'
+                    : 'bg-transparent text-[#384808] hover:bg-[#F4F2E6]'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${active ? 'text-[#A09048]' : 'text-[#889028]'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#A09048]' : 'text-[#889028]'}`} />
                 <span>{tab.label}</span>
               </button>
             );
           })}
-        </div>
+        </aside>
 
-        {!cms ? (
-          <p className="font-body text-sm text-[#585828]">Lade Inhalte…</p>
-        ) : (
-          <>
-            {/* 1. TEXTE */}
-            {activeTab === 'texts' && (
-              <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-5">
-                <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                  Seiten-Texte &amp; Kontaktdaten bearbeiten
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    ['heroHeadlineLine1', 'Hero Überschrift — Zeile 1'],
-                    ['heroHeadlineLine2', 'Hero Überschrift — Zeile 2'],
-                    ['heroSubheadline', 'Hero Unterzeile'],
-                    ['welcomeHeadline', 'Willkommen Überschrift'],
-                    ['abverkaufHeadline', 'Abverkauf Überschrift'],
-                    ['abverkaufDesc', 'Abverkauf Beschreibung'],
-                    ['aboutHeadline', 'Über uns Überschrift'],
-                    ['contactPhone', 'Telefonnummer'],
-                    ['contactEmail', 'E-Mail-Adresse'],
-                  ].map(([key, label]) => (
-                    <div key={key} className={key.includes('Desc') ? 'md:col-span-2' : ''}>
-                      <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1">
-                        {label}
-                      </label>
-                      {key.includes('Desc') || key.includes('Subheadline') ? (
-                        <textarea
-                          rows={3}
-                          value={cms.texts?.[key] || ''}
-                          onChange={(e) =>
-                            setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
-                          }
-                          className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                        />
-                      ) : (
-                        <input
-                          type="text"
-                          value={cms.texts?.[key] || ''}
-                          onChange={(e) =>
-                            setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
-                          }
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                        />
-                      )}
+        <main className="lg:col-span-9 xl:col-span-10 min-w-0">
+          {!cms ? (
+            <p className="font-body text-sm text-[#585828]">Lade Inhalte aus PostgreSQL…</p>
+          ) : (
+            <>
+              {/* 0. DASHBOARD */}
+              {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white border border-[#A09048]/35 p-5">
+                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
+                        Fahrzeuge sichtbar
+                      </div>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
+                        {overview?.stats?.vehiclesVisible ?? cms.vehicles.length} /{' '}
+                        {overview?.stats?.vehiclesTotal ?? cms.vehicles.length}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 2. FAHRZEUGE */}
-            {activeTab === 'vehicles' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                    Fahrzeuge verwalten ({cms.vehicles.length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newId = `fahrzeug-${Date.now()}`;
-                      setCms({
-                        ...cms,
-                        vehicles: [
-                          ...cms.vehicles,
-                          {
-                            id: newId,
-                            shortTitle: 'Neues Fahrzeug',
-                            title: 'Dog-Camper Neues Modell',
-                            subtitle: 'Kompakt & hundefreundlich',
-                            badge: 'Neu • Klasse B',
-                            license: 'Klasse B (3,5 t)',
-                            sleeps: '2 Personen & Hund',
-                            pricePerNight: '149,- €',
-                            minDays: 'ab 7 Tage',
-                            bookingWidgetUrl: '',
-                            calendarSummary: 'Voll ausgestatteter Dog-Camper.',
-                            introHeading: 'Highlights',
-                            introText: 'Beschreibung des neuen Fahrzeugs.',
-                            coreSpecs: ['Platz für 2 Personen & Hund'],
-                            comfortHeading: 'Komfort',
-                            comfortItems: ['Markise', 'Küche komplett'],
-                            dogEquipment: ['Trinknapf & Fressnapf'],
-                            importantNote: '',
-                            tags: ['Hund kostenlos'],
-                            images: ['/images/philosophy-dogs.webp'],
-                            visible: true,
-                          },
-                        ],
-                      });
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Fahrzeug hinzufügen</span>
-                  </button>
-                </div>
-
-                {cms.vehicles.map((v, idx) => (
-                  <div
-                    key={v.id}
-                    className={`bg-white border p-6 space-y-4 ${
-                      v.visible === false
-                        ? 'border-amber-400 opacity-75'
-                        : 'border-[#A09048]/35'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F4F2E6]">
-                      <div className="flex items-center gap-3">
-                        <span className="px-2.5 py-1 bg-[#172002] text-[#A09048] font-spartan font-extrabold text-xs">
-                          #{idx + 1}
-                        </span>
-                        <strong className="font-spartan text-lg text-[#384808]">{v.title}</strong>
-                        {v.visible === false && (
-                          <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-xs font-bold">
-                            Verborgen (Daten gespeichert)
-                          </span>
-                        )}
+                    <div className="bg-white border border-[#A09048]/35 p-5">
+                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
+                        Blog veröffentlicht
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updated = [...cms.vehicles];
-                          updated[idx] = { ...v, visible: v.visible === false };
-                          setCms({ ...cms, vehicles: updated });
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F4F2E6] border border-[#A09048]/40 text-xs font-spartan font-bold uppercase cursor-pointer"
-                      >
-                        {v.visible === false ? (
-                          <>
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Anzeigen</span>
-                          </>
-                        ) : (
-                          <>
-                            <EyeOff className="w-3.5 h-3.5" />
-                            <span>Verbergen</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
+                        {overview?.stats?.blogPublished ?? 0} / {overview?.stats?.blogTotal ?? 0}
+                      </div>
                     </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Titel
-                        </label>
-                        <input
-                          type="text"
-                          value={v.title}
-                          onChange={(e) => {
-                            const updated = [...cms.vehicles];
-                            updated[idx] = { ...v, title: e.target.value };
-                            setCms({ ...cms, vehicles: updated });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                        />
+                    <div className="bg-white border border-[#A09048]/35 p-5">
+                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
+                        Kundenstimmen
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Preis / Tag
-                        </label>
-                        <input
-                          type="text"
-                          value={v.pricePerNight}
-                          onChange={(e) => {
-                            const updated = [...cms.vehicles];
-                            updated[idx] = { ...v, pricePerNight: e.target.value };
-                            setCms({ ...cms, vehicles: updated });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                        />
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
+                        {overview?.stats?.reviewsTotal ?? cms.reviews.length}
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Führerschein / Gewicht
-                        </label>
-                        <input
-                          type="text"
-                          value={v.license}
-                          onChange={(e) => {
-                            const updated = [...cms.vehicles];
-                            updated[idx] = { ...v, license: e.target.value };
-                            setCms({ ...cms, vehicles: updated });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                        />
+                    </div>
+                    <div className="bg-white border border-[#A09048]/35 p-5">
+                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
+                        Mediathek (DB)
                       </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Smarlps Booking-Widget URL
-                        </label>
-                        <input
-                          type="url"
-                          value={v.bookingWidgetUrl}
-                          onChange={(e) => {
-                            const updated = [...cms.vehicles];
-                            updated[idx] = { ...v, bookingWidgetUrl: e.target.value };
-                            setCms({ ...cms, vehicles: updated });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
-                        />
-                      </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Galerie-Bilder (eine URL pro Zeile oder Bild hochladen)
-                        </label>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <textarea
-                            rows={2}
-                            value={(v.images || []).join('\n')}
-                            onChange={(e) => {
-                              const updated = [...cms.vehicles];
-                              updated[idx] = {
-                                ...v,
-                                images: e.target.value
-                                  .split('\n')
-                                  .map((s) => s.trim())
-                                  .filter(Boolean),
-                              };
-                              setCms({ ...cms, vehicles: updated });
-                            }}
-                            className="flex-1 p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
-                          />
-                          <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer shrink-0 self-start">
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>Foto hochladen</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                uploadImageFile(f, (url) => {
-                                  const updated = [...cms.vehicles];
-                                  updated[idx] = {
-                                    ...v,
-                                    images: [...(v.images || []), url],
-                                  };
-                                  setCms({ ...cms, vehicles: updated });
-                                });
-                              }}
-                            />
-                          </label>
-                        </div>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
+                        {overview?.stats?.uploadsTotal ?? uploads.length}
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
 
-            {/* 3. PREISE */}
-            {activeTab === 'pricing' && (
-              <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-6">
-                <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                  Preise &amp; Pauschalen anpassen
-                </h2>
-                <div className="space-y-3">
-                  {(cms.pricing?.vehicleRates || []).map((rate, i) => (
-                    <div
-                      key={rate.name + i}
-                      className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[#F4F2E6]/45 border border-[#A09048]/25"
+                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Database className="w-4 h-4 text-[#889028]" />
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Letzte Aktivitäten (Audit-Log)
+                      </h2>
+                    </div>
+                    {!overview?.auditLog?.length ? (
+                      <p className="text-sm text-[#585828] m-0">Noch keine Änderungen protokolliert.</p>
+                    ) : (
+                      <div className="divide-y divide-[#F4F2E6] text-xs sm:text-sm">
+                        {overview.auditLog.map((entry) => (
+                          <div key={entry.id} className="py-2.5 flex flex-wrap justify-between gap-2">
+                            <span>
+                              <strong className="font-spartan text-[#384808]">{entry.action}</strong>{' '}
+                              <span className="text-[#585828]">von {entry.actor || 'System'}</span>
+                            </span>
+                            <span className="text-[#889028] font-mono text-xs">
+                              {formatDateDe(entry.created_at)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 1. TEXTE */}
+              {activeTab === 'texts' && (
+                <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                      Seiten-Texte &amp; Kontaktdaten bearbeiten
+                    </h2>
+                    <Link
+                      href="/"
+                      target="_blank"
+                      className="text-xs font-spartan font-bold uppercase text-[#889028] hover:text-[#384808] no-underline"
                     >
-                      <input
-                        type="text"
-                        value={rate.name}
-                        onChange={(e) => {
-                          const next = [...cms.pricing.vehicleRates];
-                          next[i] = { ...rate, name: e.target.value };
-                          setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                        }}
-                        className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm font-bold"
-                      />
-                      <input
-                        type="text"
-                        value={rate.price}
-                        onChange={(e) => {
-                          const next = [...cms.pricing.vehicleRates];
-                          next[i] = { ...rate, price: e.target.value };
-                          setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                        }}
-                        className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
-                      />
-                      <input
-                        type="text"
-                        value={rate.note}
-                        onChange={(e) => {
-                          const next = [...cms.pricing.vehicleRates];
-                          next[i] = { ...rate, note: e.target.value };
-                          setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                        }}
-                        className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 4. KUNDENSTIMMEN */}
-            {activeTab === 'reviews' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                    Kundenstimmen ({(cms.reviews || []).length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCms({
-                        ...cms,
-                        reviews: [
-                          {
-                            id: `review-${Date.now()}`,
-                            quote: 'Ein wunderbarer Urlaub mit Hund!',
-                            author: 'Vorname N.',
-                            dog: 'Hundename',
-                            vehicle: 'Dog-Camper Einzelbetten 1',
-                            rating: 5,
-                          },
-                          ...(cms.reviews || []),
-                        ],
-                      })
-                    }
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Bewertung hinzufügen</span>
-                  </button>
-                </div>
-
-                {(cms.reviews || []).map((rev, idx) => (
-                  <div
-                    key={rev.id || idx}
-                    className="bg-white border border-[#A09048]/35 p-5 space-y-3"
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-spartan font-bold text-xs uppercase text-[#889028]">
-                        Bewertung #{idx + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCms({
-                            ...cms,
-                            reviews: cms.reviews.filter((_, i) => i !== idx),
-                          })
-                        }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-red-700 bg-red-50 border border-red-200 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Entfernen</span>
-                      </button>
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={rev.quote}
-                      onChange={(e) => {
-                        const next = [...cms.reviews];
-                        next[idx] = { ...rev, quote: e.target.value };
-                        setCms({ ...cms, reviews: next });
-                      }}
-                      className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <input
-                        type="text"
-                        placeholder="Autor"
-                        value={rev.author}
-                        onChange={(e) => {
-                          const next = [...cms.reviews];
-                          next[idx] = { ...rev, author: e.target.value };
-                          setCms({ ...cms, reviews: next });
-                        }}
-                        className="h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Hund"
-                        value={rev.dog || ''}
-                        onChange={(e) => {
-                          const next = [...cms.reviews];
-                          next[idx] = { ...rev, dog: e.target.value };
-                          setCms({ ...cms, reviews: next });
-                        }}
-                        className="h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Fahrzeug"
-                        value={rev.vehicle || ''}
-                        onChange={(e) => {
-                          const next = [...cms.reviews];
-                          next[idx] = { ...rev, vehicle: e.target.value };
-                          setCms({ ...cms, reviews: next });
-                        }}
-                        className="h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                      />
-                    </div>
+                      Live-Vorschau öffnen ↗
+                    </Link>
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* 5. BLOG */}
-            {activeTab === 'blog' && (
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                    Blog-Beiträge ({(cms.blogPosts || []).length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCms({
-                        ...cms,
-                        blogPosts: [
-                          {
-                            id: `post-${Date.now()}`,
-                            slug: `neuer-beitrag-${Date.now()}`,
-                            title: 'Neuer Blog-Beitrag',
-                            date: new Date().toISOString().slice(0, 10),
-                            excerpt: 'Kurze Zusammenfassung des Beitrags…',
-                            coverImage: '/images/philosophy-dogs.webp',
-                            content: 'Hier steht der Text des Beitrags.\n\n## Zwischenüberschrift\n\nWeiterer Absatz…',
-                            published: false,
-                          },
-                          ...(cms.blogPosts || []),
-                        ],
-                      })
-                    }
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Neuer Beitrag</span>
-                  </button>
-                </div>
-
-                {(cms.blogPosts || []).map((post, idx) => (
-                  <div
-                    key={post.id || idx}
-                    className="bg-white border border-[#A09048]/35 p-6 space-y-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F4F2E6]">
-                      <div>
-                        <span className="font-spartan font-extrabold text-base text-[#384808]">
-                          {post.title}
-                        </span>
-                        <div className="text-xs font-mono text-[#889028]">
-                          /blog/{post.slug}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = [...cms.blogPosts];
-                            next[idx] = { ...post, published: !post.published };
-                            setCms({ ...cms, blogPosts: next });
-                          }}
-                          className={`px-3 py-1.5 text-xs font-spartan font-bold uppercase cursor-pointer ${
-                            post.published
-                              ? 'bg-[#384808] text-white'
-                              : 'bg-amber-100 text-amber-900'
-                          }`}
-                        >
-                          {post.published ? 'Veröffentlicht' : 'Entwurf (Privat)'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCms({
-                              ...cms,
-                              blogPosts: cms.blogPosts.filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="p-1.5 text-red-700 bg-red-50 border border-red-200 cursor-pointer"
-                          title="Löschen"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="md:col-span-2">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Überschrift (URL wird automatisch erzeugt)
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      ['heroHeadline', 'Hero Hauptüberschrift'],
+                      ['heroSubheadline', 'Hero Unterzeile'],
+                      ['welcomeHeadline', 'Willkommen Überschrift'],
+                      ['abverkaufHeadline', 'Abverkauf Überschrift'],
+                      ['abverkaufDesc', 'Abverkauf Beschreibung'],
+                      ['aboutHeadline', 'Über uns Überschrift'],
+                      ['contactPhone', 'Telefonnummer'],
+                      ['contactEmail', 'E-Mail-Adresse'],
+                    ].map(([key, label]) => (
+                      <div key={key} className={key.includes('Desc') ? 'md:col-span-2' : ''}>
+                        <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1">
+                          {label}
                         </label>
-                        <input
-                          type="text"
-                          value={post.title}
-                          onChange={(e) => {
-                            const next = [...cms.blogPosts];
-                            const title = e.target.value;
-                            next[idx] = { ...post, title, slug: slugPreview(title) };
-                            setCms({ ...cms, blogPosts: next });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Datum
-                        </label>
-                        <input
-                          type="date"
-                          value={post.date}
-                          onChange={(e) => {
-                            const next = [...cms.blogPosts];
-                            next[idx] = { ...post, date: e.target.value };
-                            setCms({ ...cms, blogPosts: next });
-                          }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
-                        />
-                      </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Titelbild
-                        </label>
-                        <div className="flex gap-2">
+                        {key.includes('Desc') || key.includes('Subheadline') ? (
+                          <textarea
+                            rows={3}
+                            value={cms.texts?.[key] || ''}
+                            onChange={(e) =>
+                              setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
+                            }
+                            className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
+                          />
+                        ) : (
                           <input
                             type="text"
-                            value={post.coverImage || ''}
-                            onChange={(e) => {
-                              const next = [...cms.blogPosts];
-                              next[idx] = { ...post, coverImage: e.target.value };
-                              setCms({ ...cms, blogPosts: next });
-                            }}
-                            className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
+                            value={cms.texts?.[key] || ''}
+                            onChange={(e) =>
+                              setCms({ ...cms, texts: { ...cms.texts, [key]: e.target.value } })
+                            }
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
                           />
-                          <label className="inline-flex items-center gap-1.5 px-4 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer">
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>Hochladen</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                uploadImageFile(f, (url) => {
-                                  const next = [...cms.blogPosts];
-                                  next[idx] = { ...post, coverImage: url };
-                                  setCms({ ...cms, blogPosts: next });
-                                });
-                              }}
-                            />
-                          </label>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 2. FAHRZEUGE */}
+              {activeTab === 'vehicles' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                      Fahrzeuge verwalten ({cms.vehicles.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newId = `fahrzeug-${Date.now()}`;
+                        setCms({
+                          ...cms,
+                          vehicles: [
+                            ...cms.vehicles,
+                            {
+                              id: newId,
+                              shortTitle: 'Neues Fahrzeug',
+                              title: 'Dog-Camper Neues Modell',
+                              subtitle: 'Kompakt & hundefreundlich',
+                              badge: 'Neu • Klasse B',
+                              license: 'Klasse B (3,5 t)',
+                              sleeps: '2 Personen & Hund',
+                              pricePerNight: '149,- €',
+                              minDays: 'ab 7 Tage',
+                              bookingWidgetUrl: '',
+                              calendarSummary: 'Voll ausgestatteter Dog-Camper.',
+                              introHeading: 'Highlights',
+                              introText: 'Beschreibung des neuen Fahrzeugs.',
+                              coreSpecs: ['Platz für 2 Personen & Hund'],
+                              comfortHeading: 'Komfort',
+                              comfortItems: ['Markise', 'Küche komplett'],
+                              dogEquipment: ['Trinknapf & Fressnapf'],
+                              importantNote: '',
+                              tags: ['Hund kostenlos'],
+                              images: ['/images/philosophy-dogs.jpg'],
+                              visible: true,
+                            },
+                          ],
+                        });
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Fahrzeug hinzufügen</span>
+                    </button>
+                  </div>
+
+                  {cms.vehicles.map((v, idx) => (
+                    <div
+                      key={v.id}
+                      className={`bg-white border p-6 space-y-4 ${
+                        v.visible === false
+                          ? 'border-amber-400 opacity-75'
+                          : 'border-[#A09048]/35'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F4F2E6]">
+                        <div className="flex items-center gap-3">
+                          <span className="px-2.5 py-1 bg-[#172002] text-[#A09048] font-spartan font-extrabold text-xs">
+                            #{idx + 1}
+                          </span>
+                          <strong className="font-spartan text-lg text-[#384808]">{v.title}</strong>
+                          {v.visible === false && (
+                            <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-xs font-bold">
+                              Verborgen (Daten gespeichert)
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({ ...cms, vehicles: moveItem(cms.vehicles, idx, -1) })
+                            }
+                            disabled={idx === 0}
+                            title="Nach oben"
+                            className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({ ...cms, vehicles: moveItem(cms.vehicles, idx, 1) })
+                            }
+                            disabled={idx === cms.vehicles.length - 1}
+                            title="Nach unten"
+                            className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = [...cms.vehicles];
+                              updated[idx] = { ...v, visible: v.visible === false };
+                              setCms({ ...cms, vehicles: updated });
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F4F2E6] border border-[#A09048]/40 text-xs font-spartan font-bold uppercase cursor-pointer"
+                          >
+                            {v.visible === false ? (
+                              <>
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Anzeigen</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="w-3.5 h-3.5" />
+                                <span>Verbergen</span>
+                              </>
+                            )}
+                          </button>
                         </div>
                       </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Kurzbeschreibung
-                        </label>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Titel
+                          </label>
+                          <input
+                            type="text"
+                            value={v.title}
+                            onChange={(e) => {
+                              const updated = [...cms.vehicles];
+                              updated[idx] = { ...v, title: e.target.value };
+                              setCms({ ...cms, vehicles: updated });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Preis / Tag
+                          </label>
+                          <input
+                            type="text"
+                            value={v.pricePerNight}
+                            onChange={(e) => {
+                              const updated = [...cms.vehicles];
+                              updated[idx] = { ...v, pricePerNight: e.target.value };
+                              setCms({ ...cms, vehicles: updated });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Führerschein / Gewicht
+                          </label>
+                          <input
+                            type="text"
+                            value={v.license}
+                            onChange={(e) => {
+                              const updated = [...cms.vehicles];
+                              updated[idx] = { ...v, license: e.target.value };
+                              setCms({ ...cms, vehicles: updated });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Smarlps Booking-Widget URL
+                          </label>
+                          <input
+                            type="url"
+                            value={v.bookingWidgetUrl}
+                            onChange={(e) => {
+                              const updated = [...cms.vehicles];
+                              updated[idx] = { ...v, bookingWidgetUrl: e.target.value };
+                              setCms({ ...cms, vehicles: updated });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Galerie-Bilder (eine URL pro Zeile oder Bild hochladen)
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <textarea
+                              rows={2}
+                              value={(v.images || []).join('\n')}
+                              onChange={(e) => {
+                                const updated = [...cms.vehicles];
+                                updated[idx] = {
+                                  ...v,
+                                  images: e.target.value
+                                    .split('\n')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean),
+                                };
+                                setCms({ ...cms, vehicles: updated });
+                              }}
+                              className="flex-1 p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
+                            />
+                            <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer shrink-0 self-start">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>Foto hochladen</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  uploadImageFile(f, (url) => {
+                                    const updated = [...cms.vehicles];
+                                    updated[idx] = {
+                                      ...v,
+                                      images: [...(v.images || []), url],
+                                    };
+                                    setCms({ ...cms, vehicles: updated });
+                                  });
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* 3. PREISE */}
+              {activeTab === 'pricing' && (
+                <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-6">
+                  <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                    Preise &amp; Pauschalen anpassen
+                  </h2>
+                  <div className="space-y-3">
+                    {(cms.pricing?.vehicleRates || []).map((rate, i) => (
+                      <div
+                        key={rate.name + i}
+                        className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[#F4F2E6]/45 border border-[#A09048]/25"
+                      >
                         <input
                           type="text"
-                          value={post.excerpt}
+                          value={rate.name}
                           onChange={(e) => {
-                            const next = [...cms.blogPosts];
-                            next[idx] = { ...post, excerpt: e.target.value };
-                            setCms({ ...cms, blogPosts: next });
+                            const next = [...cms.pricing.vehicleRates];
+                            next[i] = { ...rate, name: e.target.value };
+                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
                           }}
-                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm font-bold"
+                        />
+                        <input
+                          type="text"
+                          value={rate.price}
+                          onChange={(e) => {
+                            const next = [...cms.pricing.vehicleRates];
+                            next[i] = { ...rate, price: e.target.value };
+                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
+                          }}
+                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
+                        />
+                        <input
+                          type="text"
+                          value={rate.note}
+                          onChange={(e) => {
+                            const next = [...cms.pricing.vehicleRates];
+                            next[i] = { ...rate, note: e.target.value };
+                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
+                          }}
+                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
                         />
                       </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
-                          Inhalt (Absätze mit Leerzeile trennen, ## für Zwischenüberschrift, ![Alt](Bild-URL))
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 4. KUNDENSTIMMEN */}
+              {activeTab === 'reviews' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                      Kundenstimmen ({(cms.reviews || []).length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCms({
+                          ...cms,
+                          reviews: [
+                            {
+                              id: `review-${Date.now()}`,
+                              quote: 'Ein wunderbarer Urlaub mit Hund!',
+                              author: 'Vorname N.',
+                              meta: 'mit Hund • Traumreise',
+                              image: '/images/live/testi-1.jpg',
+                            },
+                            ...(cms.reviews || []),
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Bewertung hinzufügen</span>
+                    </button>
+                  </div>
+
+                  {(cms.reviews || []).map((rev, idx) => (
+                    <div
+                      key={rev.id || idx}
+                      className="bg-white border border-[#A09048]/35 p-5 space-y-3"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-spartan font-bold text-xs uppercase text-[#889028]">
+                          Bewertung #{idx + 1}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({ ...cms, reviews: moveItem(cms.reviews, idx, -1) })
+                            }
+                            disabled={idx === 0}
+                            className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({ ...cms, reviews: moveItem(cms.reviews, idx, 1) })
+                            }
+                            disabled={idx === cms.reviews.length - 1}
+                            className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({
+                                ...cms,
+                                reviews: cms.reviews.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-red-700 bg-red-50 border border-red-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Entfernen</span>
+                          </button>
+                        </div>
+                      </div>
+                      <textarea
+                        rows={3}
+                        value={rev.quote}
+                        onChange={(e) => {
+                          const next = [...cms.reviews];
+                          next[idx] = { ...rev, quote: e.target.value };
+                          setCms({ ...cms, reviews: next });
+                        }}
+                        className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          placeholder="Autor"
+                          value={rev.author}
+                          onChange={(e) => {
+                            const next = [...cms.reviews];
+                            next[idx] = { ...rev, author: e.target.value };
+                            setCms({ ...cms, reviews: next });
+                          }}
+                          className="h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Untertitel (z. B. mit Hund • Ostsee)"
+                          value={rev.meta || ''}
+                          onChange={(e) => {
+                            const next = [...cms.reviews];
+                            next[idx] = { ...rev, meta: e.target.value };
+                            setCms({ ...cms, reviews: next });
+                          }}
+                          className="h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* 5. BLOG */}
+              {activeTab === 'blog' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                      Blog-Beiträge ({(cms.blogPosts || []).length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCms({
+                          ...cms,
+                          blogPosts: [
+                            {
+                              id: `post-${Date.now()}`,
+                              slug: `neuer-beitrag-${Date.now()}`,
+                              title: 'Neuer Blog-Beitrag',
+                              date: new Date().toISOString().slice(0, 10),
+                              excerpt: 'Kurze Zusammenfassung des Beitrags…',
+                              coverImage: '/images/philosophy-dogs.jpg',
+                              content:
+                                'Hier steht der Text des Beitrags.\n\n## Zwischenüberschrift\n\nWeiterer Absatz…',
+                              published: false,
+                            },
+                            ...(cms.blogPosts || []),
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Neuer Beitrag</span>
+                    </button>
+                  </div>
+
+                  {(cms.blogPosts || []).map((post, idx) => (
+                    <div
+                      key={post.id || idx}
+                      className="bg-white border border-[#A09048]/35 p-6 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F4F2E6]">
+                        <div>
+                          <span className="font-spartan font-extrabold text-base text-[#384808]">
+                            {post.title}
+                          </span>
+                          <div className="text-xs font-mono text-[#889028]">/blog/{post.slug}</div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...cms.blogPosts];
+                              next[idx] = { ...post, published: !post.published };
+                              setCms({ ...cms, blogPosts: next });
+                            }}
+                            className={`px-3 py-1.5 text-xs font-spartan font-bold uppercase cursor-pointer ${
+                              post.published
+                                ? 'bg-[#384808] text-white'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {post.published ? 'Veröffentlicht' : 'Entwurf (Privat)'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCms({
+                                ...cms,
+                                blogPosts: cms.blogPosts.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="p-1.5 text-red-700 bg-red-50 border border-red-200 cursor-pointer"
+                            title="Löschen"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="md:col-span-2">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Überschrift (URL wird automatisch erzeugt)
+                          </label>
+                          <input
+                            type="text"
+                            value={post.title}
+                            onChange={(e) => {
+                              const next = [...cms.blogPosts];
+                              const title = e.target.value;
+                              next[idx] = { ...post, title, slug: slugPreview(title) };
+                              setCms({ ...cms, blogPosts: next });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Datum
+                          </label>
+                          <input
+                            type="date"
+                            value={post.date}
+                            onChange={(e) => {
+                              const next = [...cms.blogPosts];
+                              next[idx] = { ...post, date: e.target.value };
+                              setCms({ ...cms, blogPosts: next });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Titelbild
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={post.coverImage || ''}
+                              onChange={(e) => {
+                                const next = [...cms.blogPosts];
+                                next[idx] = { ...post, coverImage: e.target.value };
+                                setCms({ ...cms, blogPosts: next });
+                              }}
+                              className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs font-mono"
+                            />
+                            <label className="inline-flex items-center gap-1.5 px-4 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer">
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>Hochladen</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  uploadImageFile(f, (url) => {
+                                    const next = [...cms.blogPosts];
+                                    next[idx] = { ...post, coverImage: url };
+                                    setCms({ ...cms, blogPosts: next });
+                                  });
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Kurzbeschreibung
+                          </label>
+                          <input
+                            type="text"
+                            value={post.excerpt}
+                            onChange={(e) => {
+                              const next = [...cms.blogPosts];
+                              next[idx] = { ...post, excerpt: e.target.value };
+                              setCms({ ...cms, blogPosts: next });
+                            }}
+                            className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-bold uppercase text-[#585828] mb-1">
+                            Inhalt (Leerzeile für Absätze, ## für Zwischenüberschrift, ![Alt](URL))
+                          </label>
+                          <textarea
+                            rows={6}
+                            value={post.content}
+                            onChange={(e) => {
+                              const next = [...cms.blogPosts];
+                              next[idx] = { ...post, content: e.target.value };
+                              setCms({ ...cms, blogPosts: next });
+                            }}
+                            className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm font-body"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* 6. MEDIATHEK */}
+              {activeTab === 'images' && (
+                <div className="space-y-6">
+                  <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-4">
+                    <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                      Mediathek (PostgreSQL WebP-Speicher)
+                    </h2>
+                    <p className="font-body text-sm text-[#585828] m-0">
+                      Jedes hochgeladene Bild wird automatisch auf maximal 1.600 px Breite skaliert, als WebP komprimiert und direkt in der Datenbank gespeichert.
+                    </p>
+
+                    <label className="inline-flex items-center gap-2 px-5 py-3 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors">
+                      <Upload className="w-4 h-4" />
+                      <span>{uploading ? 'Verarbeite Bild…' : 'Neues Bild hochladen'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => uploadImageFile(e.target.files?.[0])}
+                      />
+                    </label>
+
+                    {uploadedUrl && (
+                      <div className="p-4 bg-[#F4F2E6] border border-[#A09048]/40 space-y-3">
+                        <div className="text-xs font-mono text-[#384808] break-all">
+                          Bild-URL: <strong>{uploadedUrl}</strong>
+                        </div>
+                        <img
+                          src={resolveMediaUrl(uploadedUrl)}
+                          alt="Vorschau"
+                          loading="lazy"
+                          decoding="async"
+                          className="max-h-56 border border-[#A09048]/35 object-contain bg-white"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {uploads.length > 0 && (
+                    <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                      <h3 className="font-spartan font-extrabold uppercase text-base text-[#384808] m-0">
+                        Hochgeladene Bilder ({uploads.length})
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                        {uploads.map((u) => (
+                          <div key={u.filename} className="border border-[#A09048]/30 bg-[#F4F2E6]/40 p-2 space-y-2">
+                            <img
+                              src={resolveMediaUrl(u.url)}
+                              alt={u.filename}
+                              loading="lazy"
+                              className="w-full aspect-square object-cover bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(u.url);
+                                setStatusMsg(`URL kopiert: ${u.url}`);
+                              }}
+                              className="w-full inline-flex items-center justify-center gap-1 py-1.5 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>URL kopieren</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 7. VERLAUF & KONTO */}
+              {activeTab === 'history' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <History className="w-4 h-4 text-[#889028]" />
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Gespeicherte Versionen (Wiederherstellen)
+                      </h2>
+                    </div>
+                    {!overview?.versions?.length ? (
+                      <p className="text-sm text-[#585828] m-0">
+                        Noch keine älteren Versionen vorhanden. Bei jedem Speichern wird automatisch ein Sicherungspunkt angelegt.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#F4F2E6]">
+                        {overview.versions.map((ver) => (
+                          <div
+                            key={ver.id}
+                            className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                          >
+                            <div>
+                              <strong className="font-spartan text-[#384808]">
+                                Version #{ver.id}
+                              </strong>
+                              <div className="text-xs text-[#585828]">
+                                {formatDateDe(ver.created_at)} • {ver.created_by}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => restoreVersion(ver.id)}
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F4F2E6] hover:bg-[#384808] text-[#384808] hover:text-white border border-[#A09048]/40 font-spartan font-bold text-xs uppercase cursor-pointer transition-colors"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Wiederherstellen</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <KeyRound className="w-4 h-4 text-[#889028]" />
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Admin-Passwort ändern
+                      </h2>
+                    </div>
+                    <form onSubmit={handlePasswordChange} className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-spartan font-bold uppercase text-[#384808] mb-1">
+                          Aktuelles Passwort
                         </label>
-                        <textarea
-                          rows={6}
-                          value={post.content}
-                          onChange={(e) => {
-                            const next = [...cms.blogPosts];
-                            next[idx] = { ...post, content: e.target.value };
-                            setCms({ ...cms, blogPosts: next });
-                          }}
-                          className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-sm font-body"
+                        <input
+                          type="password"
+                          required
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm"
                         />
                       </div>
-                    </div>
+                      <div>
+                        <label className="block text-xs font-spartan font-bold uppercase text-[#384808] mb-1">
+                          Neues Passwort (mind. 12 Zeichen)
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          minLength={12}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm"
+                        />
+                      </div>
+                      {pwMsg && (
+                        <p className="text-xs font-semibold text-[#384808] bg-[#F4F2E6] px-3 py-2 m-0">
+                          {pwMsg}
+                        </p>
+                      )}
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        Passwort aktualisieren
+                      </button>
+                    </form>
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* 6. BILDER UPLOAD */}
-            {activeTab === 'images' && (
-              <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-5">
-                <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                  Bilder hochladen (automatisch verkleinert &amp; komprimiert)
-                </h2>
-                <p className="font-body text-sm text-[#585828] m-0">
-                  Jedes hochgeladene Bild wird automatisch auf maximal 1.600 px Breite skaliert und als WebP komprimiert.
-                </p>
-
-                <label className="inline-flex items-center gap-2 px-5 py-3 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors">
-                  <Upload className="w-4 h-4" />
-                  <span>{uploading ? 'Verarbeite Bild…' : 'Neues Bild auswählen'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => uploadImageFile(e.target.files?.[0])}
-                  />
-                </label>
-
-                {uploadedUrl && (
-                  <div className="p-4 bg-[#F4F2E6] border border-[#A09048]/40 space-y-3">
-                    <div className="text-xs font-mono text-[#384808] break-all">
-                      Bild-URL: <strong>{uploadedUrl}</strong>
-                    </div>
-                      <img
-                        src={resolveMediaUrl(uploadedUrl)}
-                        alt="Vorschau"
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-64 border border-[#A09048]/35 object-contain bg-white"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </main>
+                </div>
+              )}
+            </>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
