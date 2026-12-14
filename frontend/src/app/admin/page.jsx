@@ -1181,76 +1181,172 @@ export default function AdminPage() {
                               try {
                                 if (cms.texts?.addonsItemsJson) addonsList = JSON.parse(cms.texts.addonsItemsJson);
                               } catch {}
+                              const saveAddons = (next) =>
+                                setCms({
+                                  ...cms,
+                                  texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) },
+                                });
                               return (
                                 <div className="space-y-4 pt-3 border-t border-[#F4F2E6]">
-                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
-                                    Zusatzpaket-Karten ({addonsList.length})
-                                  </span>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                      Zusatzpaket-Karten ({addonsList.length})
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      saveAddons([
+                                        ...addonsList,
+                                        {
+                                          id: `addon-${Date.now()}`,
+                                          title: 'Neues Zusatzpaket',
+                                          price: 'Auf Anfrage',
+                                          desc: 'Beschreibung des neuen Zusatzpakets.',
+                                          image: '/images/live/starlink.webp',
+                                          imageAlt: 'Neues Zusatzpaket',
+                                          ctaLabel: 'Zur Anfrage hinzufügen',
+                                        },
+                                      ])
+                                    }
+                                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                    <span>Neues Zusatzpaket hinzufügen</span>
+                                  </button>
                                   {addonsList.map((ad, idx) => (
                                     <div key={ad.id || idx} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
-                                      <input
-                                        type="text"
-                                        value={ad.title}
-                                        placeholder="Titel"
-                                        onChange={(e) => {
-                                          const next = [...addonsList];
-                                          next[idx] = { ...ad, title: e.target.value };
-                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
-                                        }}
-                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
-                                      />
-                                      <input
-                                        type="text"
-                                        value={ad.price || ''}
-                                        placeholder="Preis-Hinweis"
-                                        onChange={(e) => {
-                                          const next = [...addonsList];
-                                          next[idx] = { ...ad, price: e.target.value };
-                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
-                                        }}
-                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
-                                      />
-                                      <textarea
-                                        rows={3}
-                                        value={ad.desc}
-                                        onChange={(e) => {
-                                          const next = [...addonsList];
-                                          next[idx] = { ...ad, desc: e.target.value };
-                                          setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
-                                        }}
-                                        className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
-                                      />
-                                      <div className="flex gap-2">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                          {String(idx + 1).padStart(2, '0')} • {ad.title || 'Zusatzpaket'}
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => saveAddons(moveItem(addonsList, idx, -1))}
+                                            disabled={idx === 0}
+                                            className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                          >
+                                            <ArrowUp className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => saveAddons(moveItem(addonsList, idx, 1))}
+                                            disabled={idx === addonsList.length - 1}
+                                            className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                          >
+                                            <ArrowDown className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => saveAddons(addonsList.filter((_, i) => i !== idx))}
+                                            className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
+                                            title="Karte löschen"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Titel
+                                        </label>
                                         <input
                                           type="text"
-                                          value={ad.image || ''}
+                                          value={ad.title || ''}
+                                          placeholder="Titel"
                                           onChange={(e) => {
                                             const next = [...addonsList];
-                                            next[idx] = { ...ad, image: e.target.value };
-                                            setCms({ ...cms, texts: { ...cms.texts, addonsItemsJson: JSON.stringify(next) } });
+                                            next[idx] = { ...ad, title: e.target.value, imageAlt: e.target.value };
+                                            saveAddons(next);
                                           }}
-                                          className="flex-1 h-9 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
                                         />
-                                        <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer">
-                                          <Upload className="w-3 h-3" />
-                                          <span>Bild</span>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Preis / Badge-Text
+                                          </label>
                                           <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="hidden"
+                                            type="text"
+                                            value={ad.price || ''}
+                                            placeholder="z. B. Nur 99,- € / Woche"
                                             onChange={(e) => {
-                                              const f = e.target.files?.[0];
-                                              uploadImageFile(f, (url) => {
-                                                const next = [...addonsList];
-                                                next[idx] = { ...ad, image: url };
-                                                setCms((prev) => ({
-                                                  ...prev,
-                                                  texts: { ...prev.texts, addonsItemsJson: JSON.stringify(next) },
-                                                }));
-                                              });
+                                              const next = [...addonsList];
+                                              next[idx] = { ...ad, price: e.target.value };
+                                              saveAddons(next);
                                             }}
+                                            className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
                                           />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Button-Text
+                                          </label>
+                                          <input
+                                            type="text"
+                                            value={ad.ctaLabel ?? 'Zur Anfrage hinzufügen'}
+                                            onChange={(e) => {
+                                              const next = [...addonsList];
+                                              next[idx] = { ...ad, ctaLabel: e.target.value };
+                                              saveAddons(next);
+                                            }}
+                                            className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                          />
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Beschreibung
                                         </label>
+                                        <textarea
+                                          rows={3}
+                                          value={ad.desc || ''}
+                                          onChange={(e) => {
+                                            const next = [...addonsList];
+                                            next[idx] = { ...ad, desc: e.target.value };
+                                            saveAddons(next);
+                                          }}
+                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Bild URL / Upload
+                                        </label>
+                                        <div className="flex gap-2">
+                                          <input
+                                            type="text"
+                                            value={ad.image || ''}
+                                            onChange={(e) => {
+                                              const next = [...addonsList];
+                                              next[idx] = { ...ad, image: e.target.value };
+                                              saveAddons(next);
+                                            }}
+                                            className="flex-1 h-9 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                          />
+                                          <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer">
+                                            <Upload className="w-3 h-3" />
+                                            <span>Bild</span>
+                                            <input
+                                              type="file"
+                                              accept="image/*"
+                                              className="hidden"
+                                              onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                uploadImageFile(f, (url) => {
+                                                  const next = [...addonsList];
+                                                  next[idx] = { ...ad, image: url };
+                                                  setCms((prev) => ({
+                                                    ...prev,
+                                                    texts: { ...prev.texts, addonsItemsJson: JSON.stringify(next) },
+                                                  }));
+                                                });
+                                              }}
+                                            />
+                                          </label>
+                                        </div>
                                       </div>
                                     </div>
                                   ))}

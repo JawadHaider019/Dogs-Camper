@@ -151,7 +151,7 @@ export function AddonsSection({ onSelectAddon }) {
                       onClick={() => onSelectAddon?.(item.title)}
                       className="group/btn inline-flex items-center gap-2.5 h-10 px-5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-[0.12em] transition-colors cursor-pointer"
                     >
-                      <span>Zur Anfrage hinzufügen</span>
+                      <span>{item.ctaLabel || 'Zur Anfrage hinzufügen'}</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
                     </button>
                   </div>
