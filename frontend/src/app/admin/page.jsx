@@ -705,7 +705,6 @@ export default function AdminPage() {
   const tabs = [
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
     { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit },
-    { id: 'pricing', label: 'Preise', Icon: Euro },
     { id: 'blog', label: 'Blog', Icon: BookOpen },
     { id: 'images', label: 'Mediathek', Icon: ImageIcon },
     { id: 'history', label: 'Verlauf & Konto', Icon: History },
@@ -2515,54 +2514,6 @@ export default function AdminPage() {
                       </div>
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* 3. PREISE */}
-              {activeTab === 'pricing' && (
-                <div className="bg-white border border-[#A09048]/35 p-6 sm:p-8 space-y-6">
-                  <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
-                    Preise &amp; Pauschalen anpassen
-                  </h2>
-                  <div className="space-y-3">
-                    {(cms.pricing?.vehicleRates || []).map((rate, i) => (
-                      <div
-                        key={rate.name + i}
-                        className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[#F4F2E6]/45 border border-[#A09048]/25"
-                      >
-                        <input
-                          type="text"
-                          value={rate.name}
-                          onChange={(e) => {
-                            const next = [...cms.pricing.vehicleRates];
-                            next[i] = { ...rate, name: e.target.value };
-                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                          }}
-                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm font-bold"
-                        />
-                        <input
-                          type="text"
-                          value={rate.price}
-                          onChange={(e) => {
-                            const next = [...cms.pricing.vehicleRates];
-                            next[i] = { ...rate, price: e.target.value };
-                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                          }}
-                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
-                        />
-                        <input
-                          type="text"
-                          value={rate.note}
-                          onChange={(e) => {
-                            const next = [...cms.pricing.vehicleRates];
-                            next[i] = { ...rate, note: e.target.value };
-                            setCms({ ...cms, pricing: { ...cms.pricing, vehicleRates: next } });
-                          }}
-                          className="h-10 px-3 bg-white border border-[#A09048]/35 text-sm"
-                        />
-                      </div>
-                    ))}
-                  </div>
                 </div>
               )}
 
