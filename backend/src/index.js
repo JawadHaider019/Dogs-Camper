@@ -8,8 +8,22 @@ import { env } from './env.js';
 import { query, withTransaction } from './db.js';
 import { runMigrations } from './migrate.js';
 import { ensureSeedData } from './seed.js';
-import { COOKIE_NAME, hashPassword, login, logout, sessionCookieOptions, upsertAdmin } from './auth.js';
-import { allowServiceRead, attachAdmin, requireAuth } from './middleware/requireAuth.js';
+import {
+  COOKIE_NAME,
+  ROLES,
+  deleteUser,
+  listUsers,
+  login,
+  logout,
+  sessionCookieOptions,
+  upsertAdmin,
+} from './auth.js';
+import {
+  allowServiceRead,
+  attachAdmin,
+  requireAuth,
+  requireRole,
+} from './middleware/requireAuth.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -247,8 +261,19 @@ async function applyCmsSnapshot(client, { texts, vehicles, pricing, reviews, blo
 
   if (Array.isArray(blogPosts)) {
     await client.query('DELETE FROM blog_posts');
+    // Slugs are generated from titles, so two posts can easily claim the same
+    // one. The column is unique, and a clash used to fail the whole save with
+    // nothing to tell the editor which post was at fault — so later duplicates
+    // get a counter suffix instead, the way the URL would have to differ anyway.
+    const usedSlugs = new Set();
     for (const p of blogPosts) {
-      const slug = slugify(p.slug || p.title);
+      let slug = slugify(p.slug || p.title);
+      if (usedSlugs.has(slug)) {
+        let n = 2;
+        while (usedSlugs.has(`${slug}-${n}`)) n += 1;
+        slug = `${slug}-${n}`;
+      }
+      usedSlugs.add(slug);
       const pubDate = p.date ? new Date(p.date) : new Date();
       const {
         id: _id,
@@ -280,9 +305,44 @@ async function applyCmsSnapshot(client, { texts, vehicles, pricing, reviews, blo
 }
 
 // ---- CMS Write (Admin only, transactional + version snapshot & audit log) ----
+/**
+ * What a role is allowed to send to PUT /api/cms.
+ *
+ * The admin screen posts the whole snapshot on every save, so an editor's
+ * payload is narrowed here rather than trusted: whatever the browser sends,
+ * only the blog survives. Restricting this server-side means a hand-rolled
+ * request cannot reach the rest of the CMS either.
+ */
+const WRITABLE_KEYS = {
+  admin: ['texts', 'vehicles', 'pricing', 'reviews', 'blogPosts'],
+  editor: ['blogPosts'],
+};
+
+function restrictPayload(payload, role) {
+  const allowed = WRITABLE_KEYS[role] || [];
+  const next = {};
+  for (const key of allowed) {
+    if (payload[key] !== undefined) next[key] = payload[key];
+  }
+  const rejected = Object.keys(payload).filter(
+    (key) => !allowed.includes(key) && payload[key] !== undefined,
+  );
+  return { next, rejected };
+}
+
 app.put('/api/cms', requireAuth, async (req, res) => {
   try {
-    const payload = req.body || {};
+    const body = req.body || {};
+    const { next: payload, rejected } = restrictPayload(body, req.admin.role);
+
+    if (Object.keys(payload).length === 0) {
+      return res.status(403).json({
+        error:
+          req.admin.role === 'editor'
+            ? 'Dieser Zugang darf ausschließlich Ratgeber-Beiträge bearbeiten.'
+            : 'Keine speicherbaren Daten übermittelt.',
+      });
+    }
 
     await withTransaction(async (client) => {
       const previous = await readFullCmsSnapshot(client);
@@ -300,12 +360,14 @@ app.put('/api/cms', requireAuth, async (req, res) => {
       await client.query(
         'INSERT INTO audit_log (action, actor, details) VALUES ($1, $2, $3)',
         [
-          'CMS_UPDATED',
+          req.admin.role === 'editor' ? 'RATGEBER_UPDATED' : 'CMS_UPDATED',
           req.admin.email,
           JSON.stringify({
+            role: req.admin.role,
             vehicles: Array.isArray(payload.vehicles) ? payload.vehicles.length : undefined,
             blogPosts: Array.isArray(payload.blogPosts) ? payload.blogPosts.length : undefined,
             reviews: Array.isArray(payload.reviews) ? payload.reviews.length : undefined,
+            ignoredKeys: rejected.length ? rejected : undefined,
           }),
         ],
       );
@@ -331,7 +393,10 @@ app.get('/api/admin/overview', requireAuth, async (_req, res) => {
       query('SELECT id, action, actor, details, created_at FROM audit_log ORDER BY created_at DESC LIMIT 25'),
     ]);
 
+    const isAdmin = _req.admin.role === 'admin';
+
     res.json({
+      role: _req.admin.role,
       stats: {
         vehiclesTotal: vCount.rows[0].total,
         vehiclesVisible: vCount.rows[0].visible,
@@ -341,7 +406,7 @@ app.get('/api/admin/overview', requireAuth, async (_req, res) => {
         uploadsTotal: uCount.rows[0].total,
         uploadsBytes: Number(uCount.rows[0].bytes || 0),
       },
-      versions: versionsRes.rows,
+      versions: isAdmin ? versionsRes.rows : [],
       auditLog: auditRes.rows,
     });
   } catch (err) {
@@ -350,7 +415,7 @@ app.get('/api/admin/overview', requireAuth, async (_req, res) => {
   }
 });
 
-app.post('/api/admin/versions/:id/restore', requireAuth, async (req, res) => {
+app.post('/api/admin/versions/:id/restore', requireRole('admin'), async (req, res) => {
   try {
     const versionId = Number(req.params.id);
     if (!Number.isInteger(versionId)) {
@@ -378,6 +443,73 @@ app.post('/api/admin/versions/:id/restore', requireAuth, async (req, res) => {
   }
 });
 
+// ---- Logins (admins only) ----
+app.get('/api/admin/users', requireRole('admin'), async (_req, res) => {
+  try {
+    res.json({ users: await listUsers() });
+  } catch (err) {
+    console.error('[admin/users:list]', err);
+    res.status(500).json({ error: 'Zugänge konnten nicht geladen werden.' });
+  }
+});
+
+app.post('/api/admin/users', requireRole('admin'), async (req, res) => {
+  try {
+    const { email, password, role } = req.body || {};
+    if (!ROLES.includes(String(role))) {
+      return res.status(400).json({ error: `Rolle muss eine von: ${ROLES.join(', ')} sein.` });
+    }
+    const result = await upsertAdmin(email, String(password ?? ''), role);
+    await query('INSERT INTO audit_log (action, actor, details) VALUES ($1, $2, $3)', [
+      result.created ? 'USER_CREATED' : 'USER_UPDATED',
+      req.admin.email,
+      JSON.stringify({ email: result.email, role: result.role }),
+    ]);
+    res.json({ ok: true, user: result });
+  } catch (err) {
+    // upsertAdmin throws readable German messages for bad input.
+    const isValidation = /E-Mail|Passwort|Rolle/i.test(err.message);
+    if (!isValidation) console.error('[admin/users:create]', err);
+    res.status(isValidation ? 400 : 500).json({
+      error: isValidation ? err.message : 'Zugang konnte nicht gespeichert werden.',
+    });
+  }
+});
+
+app.delete('/api/admin/users/:id', requireRole('admin'), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'Ungültige ID.' });
+    if (Number(req.admin.id) === id) {
+      return res.status(400).json({ error: 'Der eigene Zugang kann nicht gelöscht werden.' });
+    }
+
+    const { rows } = await query('SELECT email, role FROM admin_users WHERE id = $1', [id]);
+    if (!rows[0]) return res.status(404).json({ error: 'Zugang nicht gefunden.' });
+
+    // Never lock the CMS out of its own administration.
+    if (rows[0].role === 'admin') {
+      const { rows: counts } = await query(
+        "SELECT count(*)::int AS n FROM admin_users WHERE role = 'admin'",
+      );
+      if (counts[0].n <= 1) {
+        return res.status(400).json({ error: 'Der letzte Admin-Zugang kann nicht gelöscht werden.' });
+      }
+    }
+
+    await deleteUser(id);
+    await query('INSERT INTO audit_log (action, actor, details) VALUES ($1, $2, $3)', [
+      'USER_DELETED',
+      req.admin.email,
+      JSON.stringify({ email: rows[0].email, role: rows[0].role }),
+    ]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[admin/users:delete]', err);
+    res.status(500).json({ error: 'Zugang konnte nicht gelöscht werden.' });
+  }
+});
+
 app.post('/api/auth/change-password', requireAuth, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
@@ -398,6 +530,7 @@ app.post('/api/auth/change-password', requireAuth, async (req, res) => {
     }
     await logout(verified.token).catch(() => {});
 
+    // No role argument: a password change leaves the role untouched.
     await upsertAdmin(req.admin.email, String(newPassword));
     await query('INSERT INTO audit_log (action, actor) VALUES ($1, $2)', [
       'PASSWORD_CHANGED',

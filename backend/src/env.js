@@ -49,7 +49,7 @@ export const env = {
   // Only these origins may call the API from a browser with credentials.
   // Server-to-server calls from Next.js send no Origin header and are
   // unaffected by this list.
-  allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
+  allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),

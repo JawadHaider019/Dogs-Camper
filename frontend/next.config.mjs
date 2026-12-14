@@ -10,6 +10,18 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   async redirects() {
     return [
+      // The blog became the Ratgeber; the old URLs stay indexed and linked,
+      // so they move permanently rather than 404.
+      {
+        source: '/blog',
+        destination: '/ratgeber',
+        statusCode: 301,
+      },
+      {
+        source: '/blog/:slug',
+        destination: '/ratgeber/:slug',
+        statusCode: 301,
+      },
       {
         source: '/datenschutzerklaerung',
         destination: '/datenschutz',
@@ -47,7 +59,7 @@ const nextConfig = {
       },
       {
         source: '/category/:path*',
-        destination: '/blog',
+        destination: '/ratgeber',
         statusCode: 301,
       },
       {
@@ -57,17 +69,17 @@ const nextConfig = {
       },
       {
         source: '/2016/:path*',
-        destination: '/blog',
+        destination: '/ratgeber',
         statusCode: 301,
       },
       {
         source: '/2017/:path*',
-        destination: '/blog',
+        destination: '/ratgeber',
         statusCode: 301,
       },
       {
         source: '/2022/:path*',
-        destination: '/blog',
+        destination: '/ratgeber',
         statusCode: 301,
       },
     ];

@@ -16,19 +16,19 @@ export async function generateMetadata({ params }) {
     return { title: 'Beitrag nicht gefunden | Dog-Camper' };
   }
   const cover = resolveMediaUrl(post.coverImage);
-  const seoTitle = post.metaTitle?.trim() || `${post.title} | Dog-Camper Blog`;
+  const seoTitle = post.metaTitle?.trim() || `${post.title} | Dog-Camper Ratgeber`;
   const seoDesc = post.metaDescription?.trim() || post.excerpt;
   return {
     title: seoTitle,
     description: seoDesc,
     keywords: post.focusKeyword || undefined,
     alternates: {
-      canonical: `https://dog-camper.de/blog/${post.slug}`,
+      canonical: `https://dog-camper.de/ratgeber/${post.slug}`,
     },
     openGraph: {
       title: seoTitle,
       description: seoDesc,
-      url: `https://dog-camper.de/blog/${post.slug}`,
+      url: `https://dog-camper.de/ratgeber/${post.slug}`,
       images: [{ url: cover || '/images/og-blog.jpg', alt: post.altText || post.title }],
       locale: 'de_DE',
       type: 'article',
@@ -48,7 +48,7 @@ function formatDateDe(isoDate) {
   }
 }
 
-export default async function BlogPostPage({ params }) {
+export default async function RatgeberPostPage({ params }) {
   const { slug } = await params;
   const cms = await fetchCmsServer();
   const post = (cms?.blogPosts || []).find((p) => p.slug === slug && p.published);
@@ -62,20 +62,20 @@ export default async function BlogPostPage({ params }) {
       <SubpageHeader
         badge={formatDateDe(post.date)}
         iconName="calendar"
-        currentLabel="Blog"
+        currentLabel="Ratgeber"
         bgImage={resolveMediaUrl(post.coverImage) || '/images/philosophy-dogs.webp'}
         title={post.title}
         subtitle={post.excerpt}
       />
 
-      <article className="py-14 sm:py-20 bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
+      <article className="py-16 sm:py-24 bg-white">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
           <Link
-            href="/blog"
+            href="/ratgeber"
             className="inline-flex items-center gap-2 font-spartan font-bold text-xs uppercase tracking-[0.12em] text-[#384808] hover:text-[#889028] transition-colors no-underline"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Zurück zur Blog-Übersicht</span>
+            <span>Zurück zur Ratgeber-Übersicht</span>
           </Link>
 
           {post.coverImage && (
@@ -189,7 +189,7 @@ export default async function BlogPostPage({ params }) {
 
           <div className="pt-8 border-t border-[#A09048]/25 flex flex-wrap items-center justify-between gap-4">
             <Link
-              href="/blog"
+              href="/ratgeber"
               className="inline-flex items-center gap-2 h-11 px-5 bg-[#F4F2E6] border border-[#A09048]/40 text-[#384808] hover:bg-[#384808] hover:text-white font-spartan font-bold text-xs uppercase tracking-wider transition-colors no-underline"
             >
               <ArrowLeft className="w-4 h-4" />

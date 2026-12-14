@@ -126,6 +126,20 @@ const MIGRATIONS = [
         ADD COLUMN IF NOT EXISTS meta jsonb NOT NULL DEFAULT '{}'::jsonb;
     `,
   },
+  {
+    version: '004_user_roles',
+    sql: `
+      -- Roles keep a blog editor out of the rest of the CMS. Logins created
+      -- before this column default to the full-access role.
+      ALTER TABLE admin_users
+        ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin';
+
+      ALTER TABLE admin_users
+        DROP CONSTRAINT IF EXISTS admin_users_role_check;
+      ALTER TABLE admin_users
+        ADD CONSTRAINT admin_users_role_check CHECK (role IN ('admin', 'editor'));
+    `,
+  },
 ];
 
 async function appliedVersions(client) {

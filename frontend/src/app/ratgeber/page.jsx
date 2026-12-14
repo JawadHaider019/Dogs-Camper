@@ -7,23 +7,23 @@ import { BlogClientShell } from '@/components/BlogClientShell';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Blog | Dog-Camper Wohnmobilvermietung',
+  title: 'Ratgeber | Dog-Camper Wohnmobilvermietung',
   description:
     'Reisetipps, Fahrzeug-Neuheiten und Geschichten rund um den Wohnmobilurlaub mit Hund bei Dog-Camper.',
   alternates: {
-    canonical: 'https://dog-camper.de/blog',
+    canonical: 'https://dog-camper.de/ratgeber',
   },
   openGraph: {
-    title: 'Dog-Camper Blog | Reisen mit Hund im Wohnmobil',
+    title: 'Dog-Camper Ratgeber | Reisen mit Hund im Wohnmobil',
     description:
       'Tipps, Neuigkeiten und Erfahrungsberichte für Euren Campingurlaub mit Hund.',
-    url: 'https://dog-camper.de/blog',
+    url: 'https://dog-camper.de/ratgeber',
     images: [
       {
         url: '/images/og-blog.jpg',
         width: 1200,
         height: 630,
-        alt: 'Dog-Camper Blog — Reisen mit Hund',
+        alt: 'Dog-Camper Ratgeber — Reisen mit Hund',
       },
     ],
     locale: 'de_DE',
@@ -43,7 +43,7 @@ function formatDateDe(isoDate) {
   }
 }
 
-export default async function BlogOverviewPage() {
+export default async function RatgeberOverviewPage() {
   const cms = await fetchCmsServer();
   const posts = (cms?.blogPosts || [])
     .filter((p) => p.published)
@@ -52,9 +52,9 @@ export default async function BlogOverviewPage() {
   return (
     <BlogClientShell>
       <SubpageHeader
-        badge="Dog-Camper Blog"
+        badge="Dog-Camper Ratgeber"
         iconName="book"
-        currentLabel="Blog"
+        currentLabel="Ratgeber"
         bgImage="/images/philosophy-dogs.webp"
         title="Neuigkeiten &amp; Reisetipps mit Hund"
         subtitle="Geschichten von unterwegs, praktische Tipps für Eure erste Wohnmobilreise mit Hund und Neuigkeiten rund um unsere Flotte."
@@ -77,7 +77,7 @@ export default async function BlogOverviewPage() {
                 >
                   <div>
                     <Link
-                      href={`/blog/${post.slug}`}
+                      href={`/ratgeber/${post.slug}`}
                       className="block relative aspect-[16/10] overflow-hidden bg-[#172002]"
                     >
                       <img
@@ -97,7 +97,7 @@ export default async function BlogOverviewPage() {
 
                       <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] leading-snug m-0">
                         <Link
-                          href={`/blog/${post.slug}`}
+                          href={`/ratgeber/${post.slug}`}
                           className="text-[#384808] hover:text-[#889028] transition-colors no-underline"
                         >
                           {post.title}
@@ -112,7 +112,7 @@ export default async function BlogOverviewPage() {
 
                   <div className="px-6 sm:px-7 pb-6 pt-3 border-t border-[#F4F2E6]">
                     <Link
-                      href={`/blog/${post.slug}`}
+                      href={`/ratgeber/${post.slug}`}
                       className="inline-flex items-center gap-2 font-spartan font-extrabold text-xs uppercase tracking-[0.12em] text-[#384808] hover:text-[#889028] transition-colors no-underline"
                     >
                       <span>Beitrag lesen</span>

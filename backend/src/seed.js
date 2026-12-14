@@ -1,4 +1,4 @@
-import { countAdmins, upsertAdmin } from './auth.js';
+import { countAdmins, countEditors, upsertAdmin } from './auth.js';
 import { query, withTransaction } from './db.js';
 
 const INITIAL_TEXTS = {
@@ -430,6 +430,20 @@ export async function ensureSeedData() {
     const password = process.env.DEFAULT_ADMIN_PASSWORD || 'DogCamper2027!';
     await upsertAdmin(email, password);
     console.log(`[seed] Default admin created: ${email}`);
+  }
+
+  // The Ratgeber login is only seeded when both variables are set, and only
+  // while no editor exists — so a deleted editor stays deleted across restarts
+  // and nobody gets a guessable default account they never asked for.
+  const editorEmail = process.env.DEFAULT_EDITOR_EMAIL;
+  const editorPassword = process.env.DEFAULT_EDITOR_PASSWORD;
+  if (editorEmail && editorPassword && (await countEditors()) === 0) {
+    try {
+      await upsertAdmin(editorEmail, editorPassword, 'editor');
+      console.log(`[seed] Ratgeber editor created: ${editorEmail}`);
+    } catch (err) {
+      console.warn(`[seed] Ratgeber editor not created: ${err.message}`);
+    }
   }
 
   await withTransaction(async (client) => {

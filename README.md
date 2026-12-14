@@ -27,6 +27,20 @@ Split into two standalone applications:
    Optional commands:
    - `npm run migrate` — run PostgreSQL migrations explicitly
    - `npm run create-admin -- admin@dog-camper.de NewSecurePassword123` — create or update an admin user
+   - `npm run create-user -- blog@dog-camper.de NewSecurePassword123 editor` — create or update a Ratgeber-only login
+
+### Roles
+
+Every login has a role:
+
+| Role | May do |
+| --- | --- |
+| `admin` | Everything: page content, vehicles, pricing, reviews, Ratgeber, restore points, managing logins |
+| `editor` | The Ratgeber (blog) only — writing, publishing and image uploads. No page content, no pricing, no restore, no login management |
+
+The API enforces this, not just the UI: a `PUT /api/cms` from an editor keeps
+only `blogPosts` and ignores every other key, and the admin-only routes answer
+403. Admins can also add and remove logins under **Zugänge** in the CMS.
    - `npm run smoke` — verify `/api/health` (DB connection) and `/api/cms`
 
 ---

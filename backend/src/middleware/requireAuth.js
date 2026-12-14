@@ -20,6 +20,22 @@ export function requireAuth(req, res, next) {
 }
 
 /**
+ * Rejects a live session whose role is not in the allowed list.
+ *
+ * Always mounted after requireAuth, so an unauthenticated request still gets
+ * 401 rather than 403 — the caller can tell "log in" from "not for you".
+ */
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.admin) return res.status(401).json({ error: 'Nicht angemeldet.' });
+    if (!roles.includes(req.admin.role)) {
+      return res.status(403).json({ error: 'Für diesen Bereich fehlt die Berechtigung.' });
+    }
+    next();
+  };
+}
+
+/**
  * Lets the Next.js frontend read unpublished content server-to-server.
  *
  * The frontend renders the site on the server and has no admin cookie, but it

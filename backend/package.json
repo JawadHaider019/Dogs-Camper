@@ -10,7 +10,8 @@
     "dev": "node --watch src/index.js",
     "migrate": "node src/migrate.js",
     "create-admin": "node scripts/create-admin.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "create-user": "node scripts/create-user.mjs"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

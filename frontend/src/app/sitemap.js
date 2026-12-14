@@ -33,7 +33,7 @@ export default async function sitemap() {
       priority: 0.85,
     },
     {
-      url: `${baseUrl}/blog`,
+      url: `${baseUrl}/ratgeber`,
       lastModified,
       changeFrequency: 'weekly',
       priority: 0.8,
@@ -55,7 +55,7 @@ export default async function sitemap() {
   const blogRoutes = (cms?.blogPosts || [])
     .filter((p) => p.published && p.slug)
     .map((post) => ({
-      url: `${baseUrl}/blog/${post.slug}`,
+      url: `${baseUrl}/ratgeber/${post.slug}`,
       lastModified: post.date ? new Date(post.date) : lastModified,
       changeFrequency: 'monthly',
       priority: 0.7,

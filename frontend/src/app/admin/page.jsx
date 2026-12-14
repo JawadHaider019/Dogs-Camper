@@ -812,7 +812,7 @@ export default function AdminPage() {
   const tabs = [
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard, roles: ['admin'] },
     { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit, roles: ['admin'] },
-    { id: 'blog', label: 'Blog', Icon: BookOpen, roles: ['admin', 'editor'] },
+    { id: 'blog', label: 'Ratgeber', Icon: BookOpen, roles: ['admin', 'editor'] },
     { id: 'users', label: 'Zugänge', Icon: Users, roles: ['admin'] },
     {
       id: 'history',
@@ -838,11 +838,11 @@ export default function AdminPage() {
               </span>
               <div>
                 <div className="font-spartan font-extrabold uppercase text-sm sm:text-base leading-none">
-                  {isBlogOnly ? 'Dog-Camper Blog' : 'Dog-Camper CMS'}
+                  {isBlogOnly ? 'Dog-Camper Ratgeber' : 'Dog-Camper CMS'}
                 </div>
                 <div className="text-[11px] text-[#A09048]">
                   {currentUser?.email ? `${currentUser.email} • ` : ''}
-                  {isBlogOnly ? 'Nur Blog-Zugang' : 'Voller Admin-Zugang'}
+                  {isBlogOnly ? 'Nur Ratgeber-Zugang' : 'Voller Admin-Zugang'}
                 </div>
               </div>
             </div>
@@ -865,7 +865,7 @@ export default function AdminPage() {
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>
-                  {saving ? 'Speichere…' : isBlogOnly ? 'Blog speichern' : 'Alles speichern'}
+                  {saving ? 'Speichere…' : isBlogOnly ? 'Ratgeber speichern' : 'Alles speichern'}
                 </span>
               </button>
 
@@ -936,7 +936,7 @@ export default function AdminPage() {
                         Willkommen im Verwaltungsbereich
                       </h1>
                       <p className="font-body text-xs sm:text-sm text-[#F4F2E6]/80 m-0">
-                        Bearbeite alle Seiten direkt visuell, verwalte Fahrzeuge &amp; Preise oder erstelle neue Blog-Artikel.
+                        Bearbeite alle Seiten direkt visuell, verwalte Fahrzeuge &amp; Preise oder erstelle neue Ratgeber-Artikel.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -945,7 +945,7 @@ export default function AdminPage() {
                         { label: 'Preise', action: () => { setActiveTab('texts'); setActivePage('preise'); } },
                         { label: 'Fahrzeugvorstellung', action: () => { setActiveTab('texts'); setActivePage('fahrzeugvorstellung'); } },
                         { label: 'Verfügbarkeit', action: () => { setActiveTab('texts'); setActivePage('verfuegbarkeit'); } },
-                        { label: 'Blog-Studio', action: () => setActiveTab('blog') },
+                        { label: 'Ratgeber-Studio', action: () => setActiveTab('blog') },
                       ].map((q) => (
                         <button
                           key={q.label}
@@ -982,7 +982,7 @@ export default function AdminPage() {
                       className="text-left bg-white border border-[#A09048]/35 hover:border-[#384808] p-5 cursor-pointer transition-colors"
                     >
                       <div className="flex items-center justify-between text-xs font-spartan font-bold uppercase text-[#889028]">
-                        <span>Blog veröffentlicht</span>
+                        <span>Ratgeber veröffentlicht</span>
                         <BookOpen className="w-4 h-4 text-[#A09048]" />
                       </div>
                       <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-2">
@@ -3235,8 +3235,8 @@ export default function AdminPage() {
                   }
                   onRequestDelete={(_idx, title, doDelete) =>
                     confirmAction({
-                      title: 'Blog-Beitrag löschen',
-                      message: `Möchtest du den Beitrag „${title}“ wirklich entfernen? (Erst nach „Alles speichern“ endgültig aus der DB gelöscht.)`,
+                      title: 'Ratgeber-Beitrag löschen',
+                      message: `Möchtest du den Beitrag „${title}“ wirklich entfernen? (Erst nach „${isBlogOnly ? 'Ratgeber speichern' : 'Alles speichern'}“ endgültig aus der DB gelöscht.)`,
                       confirmLabel: 'Beitrag löschen',
                       variant: 'danger',
                       onConfirm: () => {
@@ -3261,7 +3261,7 @@ export default function AdminPage() {
                       </h2>
                     </div>
                     <p className="text-xs text-[#585828] m-0">
-                      Ein <strong>Blog-Redakteur</strong> sieht ausschließlich den Blog-Bereich und
+                      Ein <strong>Ratgeber-Redakteur</strong> sieht ausschließlich den Ratgeber-Bereich und
                       kann weder Seiteninhalte, Fahrzeuge und Preise ändern noch Versionen
                       wiederherstellen. Eine bereits vorhandene E-Mail-Adresse bekommt das neue
                       Passwort und die gewählte Rolle.
@@ -3301,7 +3301,7 @@ export default function AdminPage() {
                           onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
                           className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm"
                         >
-                          <option value="editor">Blog-Redakteur (nur Blog)</option>
+                          <option value="editor">Ratgeber-Redakteur (nur Ratgeber)</option>
                           <option value="admin">Administrator (alles)</option>
                         </select>
                       </div>
@@ -3342,7 +3342,7 @@ export default function AdminPage() {
                                       : 'bg-[#A09048]/30 text-[#384808]'
                                   }`}
                                 >
-                                  {u.role === 'admin' ? 'Administrator' : 'Blog-Redakteur'}
+                                  {u.role === 'admin' ? 'Administrator' : 'Ratgeber-Redakteur'}
                                 </span>
                                 seit {formatDateDe(u.created_at)}
                               </div>

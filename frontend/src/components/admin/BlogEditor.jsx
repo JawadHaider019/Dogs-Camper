@@ -177,8 +177,8 @@ export function BlogEditor({
     const newPost = {
       id: `post-${ts}`,
       slug: `neuer-beitrag-${ts}`,
-      title: 'Neuer Blog-Beitrag',
-      breadcrumbTitle: 'Neuer Blog-Beitrag',
+      title: 'Neuer Ratgeber-Beitrag',
+      breadcrumbTitle: 'Neuer Ratgeber-Beitrag',
       category: 'Reisetipps mit Hund',
       author: 'Dog-Camper Redaktion',
       date: today,
@@ -329,10 +329,10 @@ export function BlogEditor({
         <div className="bg-white border border-[#A09048]/35 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-spartan font-extrabold uppercase text-xl sm:text-2xl text-[#384808] m-0">
-              Alle Blog-Beiträge ({posts.length})
+              Alle Ratgeber-Beiträge ({posts.length})
             </h2>
             <p className="font-body text-xs sm:text-sm text-[#585828] m-0 mt-1">
-              Verwalte alle Artikel, SEO-Metadaten, FAQs und Entwürfe für deinen Dog-Camper Blog.
+              Verwalte alle Artikel, SEO-Metadaten, FAQs und Entwürfe für deinen Dog-Camper Ratgeber.
             </p>
           </div>
           <button
@@ -352,10 +352,10 @@ export function BlogEditor({
             </div>
             <div className="space-y-1">
               <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
-                Noch keine Blog-Beiträge vorhanden
+                Noch keine Ratgeber-Beiträge vorhanden
               </h3>
               <p className="font-body text-sm text-[#585828] m-0">
-                Erstelle deinen ersten Blog-Artikel mit SEO, FAQs, Schema &amp; Live-Vorschau.
+                Erstelle deinen ersten Ratgeber-Artikel mit SEO, FAQs, Schema &amp; Live-Vorschau.
               </p>
             </div>
             <button
@@ -447,7 +447,7 @@ export function BlogEditor({
                             </span>
                           )}
                           <span className="text-[11px] font-mono text-[#889028]">
-                            /blog/{post.slug}
+                            /ratgeber/{post.slug}
                           </span>
                           {post.date && (
                             <span className="text-[11px] text-[#585828]">• {post.date}</span>
@@ -467,7 +467,7 @@ export function BlogEditor({
                     <div className="flex items-center gap-2 shrink-0">
                       {post.published && post.slug && (
                         <Link
-                          href={`/blog/${post.slug}`}
+                          href={`/ratgeber/${post.slug}`}
                           target="_blank"
                           className="inline-flex items-center gap-1 px-3 py-2 bg-[#F4F2E6] border border-[#A09048]/35 text-[#384808] font-spartan font-bold text-xs uppercase no-underline"
                         >
@@ -670,7 +670,7 @@ export function BlogEditor({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-1">
-                        Permalink (/blog/…)
+                        Permalink (/ratgeber/…)
                       </label>
                       <input
                         type="text"
@@ -870,7 +870,7 @@ export function BlogEditor({
                           updateActive({ content: e.target.value });
                           setCurrentStyle(detectLineStyle(e.target));
                         }}
-                        placeholder="Schreibe deinen Blog-Artikel in Markdown…"
+                        placeholder="Schreibe deinen Ratgeber-Artikel in Markdown…"
                         className="w-full min-h-[420px] p-4 bg-[#F4F2E6]/20 border border-[#A09048]/30 font-body text-sm leading-relaxed text-[#384808] focus:outline-none focus:border-[#384808]"
                       />
                     </div>
@@ -1016,10 +1016,10 @@ export function BlogEditor({
                   Google SERP-Vorschau
                 </div>
                 <div className="text-xs text-[#384808] font-mono">
-                  https://dog-camper.de/blog/{activePost.slug || 'beitrag'}
+                  https://dog-camper.de/ratgeber/{activePost.slug || 'beitrag'}
                 </div>
                 <div className="text-lg font-medium text-[#1a0dab] leading-snug">
-                  {metaTitle || `${activePost.title || 'Titel'} | Dog-Camper Blog`}
+                  {metaTitle || `${activePost.title || 'Titel'} | Dog-Camper Ratgeber`}
                 </div>
                 <div className="text-xs text-[#4d5156] leading-relaxed">
                   {metaDesc ||
@@ -1287,7 +1287,7 @@ export function BlogEditor({
               </span>
               {activePost.published && activePost.slug && (
                 <Link
-                  href={`/blog/${activePost.slug}`}
+                  href={`/ratgeber/${activePost.slug}`}
                   target="_blank"
                   className="inline-flex items-center gap-1 font-spartan font-bold uppercase text-[11px] text-[#384808] no-underline"
                 >
@@ -1311,7 +1311,7 @@ export function BlogEditor({
               rows={3}
               value={activePost.excerpt || ''}
               onChange={(e) => updateActive({ excerpt: e.target.value })}
-              placeholder="Kurze Einleitung für die Blog-Übersicht…"
+              placeholder="Kurze Einleitung für die Ratgeber-Übersicht…"
               className="w-full p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/35 text-xs text-[#384808]"
             />
           </div>
@@ -1564,7 +1564,7 @@ export function BlogEditor({
             </button>
             <div className="space-y-2">
               <span className="inline-block px-3 py-1 bg-[#F4F2E6] border border-[#A09048]/40 font-spartan font-bold text-[11px] uppercase text-[#384808]">
-                {activePost.category || 'Blog'} • {activePost.date || 'Vorschau'}
+                {activePost.category || 'Ratgeber'} • {activePost.date || 'Vorschau'}
               </span>
               <h1 className="font-spartan font-extrabold uppercase text-3xl text-[#384808] m-0">
                 {activePost.title || 'Ohne Titel'}
