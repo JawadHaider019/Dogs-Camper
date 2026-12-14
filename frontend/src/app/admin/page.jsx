@@ -2979,13 +2979,14 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* 5. BLOG */}
               {/* 5. BLOG (Campuna-inspired Studio Editor) */}
               {activeTab === 'blog' && (
                 <BlogEditor
                   posts={cms.blogPosts || []}
                   onChangePosts={(nextPosts) => setCms({ ...cms, blogPosts: nextPosts })}
-                  onSaveCms={() => saveCms()}
+                  onSaveCms={(nextPosts) =>
+                    saveCms(nextPosts ? { ...cms, blogPosts: nextPosts } : cms)
+                  }
                   uploadImageFile={uploadImageFile}
                   saving={saving}
                 />
