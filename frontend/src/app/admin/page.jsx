@@ -842,7 +842,7 @@ export default function AdminPage() {
                         { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
                         { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
                       ].map((sec) => (
-                        <div key={sec.id} className="relative group border-b border-[#A09048]/20">
+                        <div key={sec.id} className="relative border-b border-[#A09048]/20">
                           {(sec.edit || sec.tab) && (
                             <div className="absolute top-4 right-4 z-30">
                               <button
