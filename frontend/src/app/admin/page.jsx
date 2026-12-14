@@ -2051,7 +2051,14 @@ export default function AdminPage() {
                                       <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
                                         Hauptbild URL / Upload
                                       </label>
-                                      <div className="flex gap-2">
+                                      <div className="flex items-center gap-2">
+                                        {valPrimaryImage && (
+                                          <img
+                                            src={resolveMediaUrl(valPrimaryImage)}
+                                            alt={valName || 'Hauptbild'}
+                                            className="w-12 h-9 object-cover border border-[#A09048]/40 shrink-0"
+                                          />
+                                        )}
                                         <input
                                           type="text"
                                           value={valPrimaryImage}
@@ -2062,7 +2069,7 @@ export default function AdminPage() {
                                           }}
                                           className="flex-1 h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
                                         />
-                                        <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer py-2 shrink-0">
+                                        <label className="inline-flex items-center gap-1 px-3 h-9 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer shrink-0">
                                           <Upload className="w-3 h-3" />
                                           <span>Foto</span>
                                           <input
@@ -2072,8 +2079,13 @@ export default function AdminPage() {
                                             onChange={(e) => {
                                               const f = e.target.files?.[0];
                                               uploadImageFile(f, (url) => {
-                                                const rest = Array.isArray(v.images) ? v.images.slice(1) : [];
-                                                updateV({ image: url, images: [url, ...rest] });
+                                                setCms((prev) => {
+                                                  const updated = [...(prev.vehicles || [])];
+                                                  const cur = updated[idx] || {};
+                                                  const rest = Array.isArray(cur.images) ? cur.images.slice(1) : [];
+                                                  updated[idx] = { ...cur, image: url, images: [url, ...rest] };
+                                                  return { ...prev, vehicles: updated };
+                                                });
                                               });
                                             }}
                                           />
@@ -2165,39 +2177,151 @@ export default function AdminPage() {
                                           className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
                                         />
                                       </div>
-                                      <div>
-                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
-                                          Galerie-Bilder (1 URL pro Zeile)
-                                        </label>
-                                        <div className="flex gap-2">
-                                          <textarea
-                                            rows={3}
-                                            value={(v.images || []).join('\n')}
-                                            onChange={(e) => {
-                                              const imgs = e.target.value
-                                                .split('\n')
-                                                .map((s) => s.trim())
-                                                .filter(Boolean);
-                                              updateV({ images: imgs, image: imgs[0] || v.image });
-                                            }}
-                                            className="flex-1 p-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
-                                          />
-                                          <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer self-start py-2 shrink-0">
-                                            <Upload className="w-3 h-3" />
-                                            <span>+ Foto</span>
-                                            <input
-                                              type="file"
-                                              accept="image/*"
-                                              className="hidden"
-                                              onChange={(e) => {
-                                                const f = e.target.files?.[0];
-                                                uploadImageFile(f, (url) => {
-                                                  updateV({ images: [...(v.images || []), url] });
-                                                });
-                                              }}
-                                            />
+                                      <div className="space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828]">
+                                            Weitere Bilder / Galerie ({(Array.isArray(v.images) ? v.images.slice(1) : []).length})
                                           </label>
                                         </div>
+                                        {(() => {
+                                          const extraImgs = Array.isArray(v.images) ? v.images.slice(1) : [];
+                                          const setExtraImgs = (nextExtra) =>
+                                            updateV({
+                                              images: valPrimaryImage ? [valPrimaryImage, ...nextExtra] : nextExtra,
+                                            });
+                                          return (
+                                            <div className="space-y-2">
+                                              {extraImgs.map((imgUrl, eIdx) => (
+                                                <div
+                                                  key={eIdx}
+                                                  className="flex items-center gap-1.5 bg-white border border-[#A09048]/35 p-1.5"
+                                                >
+                                                  <span className="text-[10px] font-spartan font-bold text-[#889028] w-5 text-center shrink-0">
+                                                    #{eIdx + 1}
+                                                  </span>
+                                                  {imgUrl && (
+                                                    <img
+                                                      src={resolveMediaUrl(imgUrl)}
+                                                      alt={`Galerie ${eIdx + 1}`}
+                                                      className="w-9 h-8 object-cover border border-[#A09048]/30 shrink-0"
+                                                    />
+                                                  )}
+                                                  <input
+                                                    type="text"
+                                                    placeholder="Bild URL"
+                                                    value={imgUrl || ''}
+                                                    onChange={(e) => {
+                                                      const next = [...extraImgs];
+                                                      next[eIdx] = e.target.value;
+                                                      setExtraImgs(next);
+                                                    }}
+                                                    className="flex-1 h-8 px-2 bg-[#F4F2E6]/35 border border-[#A09048]/25 text-[11px] font-mono min-w-0"
+                                                  />
+                                                  <label
+                                                    className="inline-flex items-center gap-1 px-2.5 h-8 bg-[#384808] text-white text-[10px] font-spartan font-bold uppercase cursor-pointer shrink-0"
+                                                    title="Bild hochladen"
+                                                  >
+                                                    <Upload className="w-3 h-3" />
+                                                    <span>Foto</span>
+                                                    <input
+                                                      type="file"
+                                                      accept="image/*"
+                                                      className="hidden"
+                                                      onChange={(e) => {
+                                                        const f = e.target.files?.[0];
+                                                        uploadImageFile(f, (url) => {
+                                                          setCms((prev) => {
+                                                            const updated = [...(prev.vehicles || [])];
+                                                            const cur = updated[idx] || {};
+                                                            const curPrimary = cur.image ?? cur.images?.[0] ?? '';
+                                                            const curExtra = Array.isArray(cur.images)
+                                                              ? cur.images.slice(1)
+                                                              : [];
+                                                            curExtra[eIdx] = url;
+                                                            updated[idx] = {
+                                                              ...cur,
+                                                              images: curPrimary
+                                                                ? [curPrimary, ...curExtra]
+                                                                : curExtra,
+                                                            };
+                                                            return { ...prev, vehicles: updated };
+                                                          });
+                                                        });
+                                                      }}
+                                                    />
+                                                  </label>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setExtraImgs(moveItem(extraImgs, eIdx, -1))}
+                                                    disabled={eIdx === 0}
+                                                    className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/30 disabled:opacity-40 cursor-pointer shrink-0"
+                                                    title="Nach oben"
+                                                  >
+                                                    <ArrowUp className="w-3 h-3" />
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setExtraImgs(moveItem(extraImgs, eIdx, 1))}
+                                                    disabled={eIdx === extraImgs.length - 1}
+                                                    className="p-1.5 bg-[#F4F2E6] border border-[#A09048]/30 disabled:opacity-40 cursor-pointer shrink-0"
+                                                    title="Nach unten"
+                                                  >
+                                                    <ArrowDown className="w-3 h-3" />
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setExtraImgs(extraImgs.filter((_, j) => j !== eIdx))
+                                                    }
+                                                    className="p-1.5 bg-white border border-red-300 text-red-600 cursor-pointer shrink-0"
+                                                    title="Bild entfernen"
+                                                  >
+                                                    <Trash2 className="w-3 h-3" />
+                                                  </button>
+                                                </div>
+                                              ))}
+                                              <div className="flex gap-2">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setExtraImgs([...extraImgs, ''])}
+                                                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-white border border-[#A09048]/45 text-[#384808] font-spartan font-bold text-[11px] uppercase cursor-pointer hover:bg-[#F4F2E6]"
+                                                >
+                                                  <Plus className="w-3.5 h-3.5" />
+                                                  <span>Weiteres Bild-Feld</span>
+                                                </button>
+                                                <label className="inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-[#384808] text-white font-spartan font-bold text-[11px] uppercase cursor-pointer shrink-0">
+                                                  <Upload className="w-3.5 h-3.5" />
+                                                  <span>Neues Foto hochladen</span>
+                                                  <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                      const f = e.target.files?.[0];
+                                                      uploadImageFile(f, (url) => {
+                                                        setCms((prev) => {
+                                                          const updated = [...(prev.vehicles || [])];
+                                                          const cur = updated[idx] || {};
+                                                          const curPrimary = cur.image ?? cur.images?.[0] ?? '';
+                                                          const curExtra = Array.isArray(cur.images)
+                                                            ? cur.images.slice(1)
+                                                            : [];
+                                                          updated[idx] = {
+                                                            ...cur,
+                                                            images: curPrimary
+                                                              ? [curPrimary, ...curExtra, url]
+                                                              : [...curExtra, url],
+                                                          };
+                                                          return { ...prev, vehicles: updated };
+                                                        });
+                                                      });
+                                                    }}
+                                                  />
+                                                </label>
+                                              </div>
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
                                     </div>
                                   </div>
