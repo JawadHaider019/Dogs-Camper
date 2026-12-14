@@ -640,7 +640,7 @@ export default function AdminPage() {
                       {[
                         { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
-                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
+                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
                         { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },
                         { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
                         { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },

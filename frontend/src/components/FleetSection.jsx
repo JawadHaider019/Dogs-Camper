@@ -178,7 +178,7 @@ function VehicleSlide({ vehicle, onSelectVehicle }) {
   );
 }
 
-export function FleetSection({ onSelectVehicle }) {
+export function FleetSection({ onSelectVehicle, adminPreview = false }) {
   const siteContent = useSiteContent();
   const { fleet } = siteContent;
   const vehicles = fleet.vehicles;
@@ -227,6 +227,83 @@ export function FleetSection({ onSelectVehicle }) {
   };
 
   const displayIndex = isDesktop ? activeIndex : mobileIndex;
+
+  if (adminPreview) {
+    return (
+      <section
+        id="flotte"
+        className="relative bg-[#172002] text-white border-y border-[#A09048]/30 py-14 sm:py-16"
+      >
+        <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-10 space-y-6">
+          <div className="flex items-end justify-between gap-4 border-b border-[#A09048]/30 pb-3">
+            <h2 className="font-spartan font-extrabold uppercase text-2xl sm:text-3xl lg:text-4xl text-white leading-tight m-0">
+              {fleet.headline}
+            </h2>
+            <span className="font-spartan font-extrabold text-xs sm:text-sm tracking-widest text-[#A09048] shrink-0">
+              {count} Fahrzeuge
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            {vehicles.map((vehicle) => (
+              <article
+                key={vehicle.id}
+                className="bg-white text-[#384808] border border-[#A09048]/45 flex flex-col justify-between overflow-hidden shadow-lg"
+              >
+                <div>
+                  <div className="relative h-52 bg-[#172002] overflow-hidden">
+                    <img
+                      src={vehicle.image}
+                      alt={vehicle.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(23,32,2,0.82) 0%, rgba(23,32,2,0.12) 55%, transparent 100%)',
+                      }}
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#172002]/85 border border-[#A09048]/50 font-spartan font-bold text-[10px] uppercase tracking-[0.12em] text-[#F4F2E6]">
+                      {vehicle.badge}
+                    </span>
+                    <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+                      <span className="font-spartan font-extrabold text-xl text-white">
+                        {vehicle.pricePerNight} <span className="text-xs font-normal">/ Tag</span>
+                      </span>
+                      <span className="px-2.5 py-1 bg-[#A09048] text-[#172002] font-spartan font-extrabold text-[10px] uppercase">
+                        0 € Hund
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 space-y-3">
+                    <span className="block font-spartan font-bold text-[11px] uppercase tracking-[0.12em] text-[#889028]">
+                      {vehicle.subtitle}
+                    </span>
+                    <h3 className="font-spartan font-extrabold uppercase text-lg sm:text-xl text-[#384808] leading-snug m-0">
+                      {vehicle.name}
+                    </h3>
+                    <p className="font-body text-xs sm:text-sm text-[#585828] leading-relaxed m-0">
+                      {vehicle.description}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <span className="px-2.5 py-1 bg-[#F4F2E6] border border-[#A09048]/30 text-[11px] font-bold text-[#384808]">
+                        {vehicle.license}
+                      </span>
+                      <span className="px-2.5 py-1 bg-[#F4F2E6] border border-[#A09048]/30 text-[11px] font-bold text-[#384808]">
+                        {vehicle.sleeps}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
