@@ -2370,122 +2370,97 @@ export default function AdminPage() {
                               </div>
                             )}
 
-                            {/* Inline Preise: Saisonpreise & Tagespreise */}
+                            {/* Inline Preise: Saisonpreise & Tagespreise (Card by Card) */}
                             {editingSectionId === 'preise_rates' && (() => {
                               const pricing = cms.pricing || {};
-                              const rates = pricing.vehicleRates || pricingPageData.vehicleRates;
+                              const baseRates = pricing.vehicleRates || pricingPageData.vehicleRates;
                               const seasons = pricing.seasons || pricingPageData.seasons;
-                              const updatePricing = (patch) =>
-                                setCms({ ...cms, pricing: { ...pricing, ...patch } });
+                              const updateSeason = (sIdx, patch) => {
+                                const next = [...seasons];
+                                next[sIdx] = { ...seasons[sIdx], ...patch };
+                                setCms({ ...cms, pricing: { ...pricing, seasons: next } });
+                              };
                               return (
                                 <div className="space-y-5 pt-3 border-t border-[#F4F2E6]">
-                                  <div className="space-y-3">
-                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
-                                      Fahrzeugpreise pro Tag ({rates.length})
-                                    </span>
-                                    {rates.map((r, i) => (
-                                      <div key={i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Saison-Karten ({seasons.length}) — jede Karte einzeln bearbeiten
+                                  </span>
+                                  {seasons.map((s, i) => {
+                                    const sRates =
+                                      Array.isArray(s.vehicleRates) && s.vehicleRates.length
+                                        ? s.vehicleRates
+                                        : baseRates;
+                                    const updateSeasonRate = (rIdx, patch) => {
+                                      const nextRates = sRates.map((r, idx) =>
+                                        idx === rIdx ? { ...r, ...patch } : { ...r },
+                                      );
+                                      updateSeason(i, { vehicleRates: nextRates });
+                                    };
+                                    return (
+                                      <div
+                                        key={s.id || i}
+                                        className="border border-[#A09048]/45 bg-[#F4F2E6]/40 p-3.5 space-y-2.5"
+                                      >
+                                        <div className="font-spartan font-extrabold text-xs uppercase text-[#384808] border-b border-[#A09048]/25 pb-1.5">
+                                          Karte {i + 1}: {s.label} • {s.period}
+                                        </div>
                                         <div className="grid grid-cols-2 gap-2">
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Saison-Name
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.label || ''}
+                                              onChange={(e) => updateSeason(i, { label: e.target.value })}
+                                              className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Zeitraum
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.period || ''}
+                                              onChange={(e) => updateSeason(i, { period: e.target.value })}
+                                              className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Überschrift
+                                          </label>
                                           <input
                                             type="text"
-                                            value={r.name || ''}
-                                            placeholder="Fahrzeug"
-                                            onChange={(e) => {
-                                              const next = [...rates];
-                                              next[i] = { ...r, name: e.target.value };
-                                              updatePricing({ vehicleRates: next });
-                                            }}
-                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
-                                          />
-                                          <input
-                                            type="text"
-                                            value={r.price || ''}
-                                            placeholder="Preis"
-                                            onChange={(e) => {
-                                              const next = [...rates];
-                                              next[i] = { ...r, price: e.target.value };
-                                              updatePricing({ vehicleRates: next });
-                                            }}
-                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                            value={s.headline || ''}
+                                            onChange={(e) => updateSeason(i, { headline: e.target.value })}
+                                            className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
                                           />
                                         </div>
-                                        <input
-                                          type="text"
-                                          value={r.note || ''}
-                                          placeholder="Hinweis"
-                                          onChange={(e) => {
-                                            const next = [...rates];
-                                            next[i] = { ...r, note: e.target.value };
-                                            updatePricing({ vehicleRates: next });
-                                          }}
-                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
-
-                                  <div className="space-y-3 pt-3 border-t border-[#F4F2E6]">
-                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
-                                      Saisonzeiträume ({seasons.length})
-                                    </span>
-                                    {seasons.map((s, i) => (
-                                      <div key={s.id || i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
-                                        <div className="grid grid-cols-2 gap-2">
-                                          <input
-                                            type="text"
-                                            value={s.label || ''}
-                                            placeholder="Saison"
-                                            onChange={(e) => {
-                                              const next = [...seasons];
-                                              next[i] = { ...s, label: e.target.value };
-                                              updatePricing({ seasons: next });
-                                            }}
-                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
-                                          />
-                                          <input
-                                            type="text"
-                                            value={s.period || ''}
-                                            placeholder="Zeitraum"
-                                            onChange={(e) => {
-                                              const next = [...seasons];
-                                              next[i] = { ...s, period: e.target.value };
-                                              updatePricing({ seasons: next });
-                                            }}
-                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Beschreibung
+                                          </label>
+                                          <textarea
+                                            rows={2}
+                                            value={s.desc || ''}
+                                            onChange={(e) => updateSeason(i, { desc: e.target.value })}
+                                            className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
                                           />
                                         </div>
-                                        <input
-                                          type="text"
-                                          value={s.headline || ''}
-                                          placeholder="Überschrift"
-                                          onChange={(e) => {
-                                            const next = [...seasons];
-                                            next[i] = { ...s, headline: e.target.value };
-                                            updatePricing({ seasons: next });
-                                          }}
-                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
-                                        />
-                                        <textarea
-                                          rows={2}
-                                          value={s.desc || ''}
-                                          onChange={(e) => {
-                                            const next = [...seasons];
-                                            next[i] = { ...s, desc: e.target.value };
-                                            updatePricing({ seasons: next });
-                                          }}
-                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={s.note || ''}
-                                          placeholder="Hinweis (optional)"
-                                          onChange={(e) => {
-                                            const next = [...seasons];
-                                            next[i] = { ...s, note: e.target.value };
-                                            updatePricing({ seasons: next });
-                                          }}
-                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
-                                        />
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Hinweis (optional)
+                                          </label>
+                                          <input
+                                            type="text"
+                                            value={s.note || ''}
+                                            onChange={(e) => updateSeason(i, { note: e.target.value })}
+                                            className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                          />
+                                        </div>
                                         <div>
                                           <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
                                             Saison-Bild URL / Upload
@@ -2501,11 +2476,7 @@ export default function AdminPage() {
                                             <input
                                               type="text"
                                               value={s.image || ''}
-                                              onChange={(e) => {
-                                                const next = [...seasons];
-                                                next[i] = { ...s, image: e.target.value };
-                                                updatePricing({ seasons: next });
-                                              }}
+                                              onChange={(e) => updateSeason(i, { image: e.target.value })}
                                               className="flex-1 h-8 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
                                             />
                                             <label className="inline-flex items-center gap-1 px-3 h-8 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer shrink-0">
@@ -2535,9 +2506,101 @@ export default function AdminPage() {
                                             </label>
                                           </div>
                                         </div>
+
+                                        <div className="grid grid-cols-2 gap-2 pt-1">
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Preistabellen-Titel
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.ratesHeading || 'Fahrzeugpreise pro Tag'}
+                                              onChange={(e) => updateSeason(i, { ratesHeading: e.target.value })}
+                                              className="w-full h-8 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Hunde-Badge
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.dogBadge || '0 € Hunde-Aufpreis'}
+                                              onChange={(e) => updateSeason(i, { dogBadge: e.target.value })}
+                                              className="w-full h-8 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        </div>
+
+                                        <div className="pt-2 border-t border-[#A09048]/25 space-y-2">
+                                          <span className="block text-[10px] font-spartan font-extrabold uppercase text-[#889028]">
+                                            Fahrzeugpreise in „{s.label}“
+                                          </span>
+                                          {sRates.map((r, rIdx) => (
+                                            <div key={rIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                                              <input
+                                                type="text"
+                                                value={r.name || ''}
+                                                placeholder="Fahrzeug"
+                                                onChange={(e) => updateSeasonRate(rIdx, { name: e.target.value })}
+                                                className="col-span-5 h-8 px-2 bg-white border border-[#A09048]/35 text-[11px] font-bold"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={r.note || ''}
+                                                placeholder="Hinweis"
+                                                onChange={(e) => updateSeasonRate(rIdx, { note: e.target.value })}
+                                                className="col-span-4 h-8 px-2 bg-white border border-[#A09048]/35 text-[11px]"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={r.price || ''}
+                                                placeholder="Preis"
+                                                onChange={(e) => updateSeasonRate(rIdx, { price: e.target.value })}
+                                                className="col-span-3 h-8 px-2 bg-white border border-[#A09048]/35 text-[11px] font-bold"
+                                              />
+                                            </div>
+                                          ))}
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 pt-1">
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Button 1 Text
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.cta1Label || 'Verfügbarkeit prüfen'}
+                                              onChange={(e) => updateSeason(i, { cta1Label: e.target.value })}
+                                              className="w-full h-8 px-2 bg-white border border-[#A09048]/35 text-[11px]"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Button 1 Link
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.cta1Href || '/verfuegbarkeitskalender'}
+                                              onChange={(e) => updateSeason(i, { cta1Href: e.target.value })}
+                                              className="w-full h-8 px-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Button 2 Text
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={s.cta2Label || 'Jetzt buchen / anfragen'}
+                                              onChange={(e) => updateSeason(i, { cta2Label: e.target.value })}
+                                              className="w-full h-8 px-2 bg-white border border-[#A09048]/35 text-[11px]"
+                                            />
+                                          </div>
+                                        </div>
                                       </div>
-                                    ))}
-                                  </div>
+                                    );
+                                  })}
                                 </div>
                               );
                             })()}
@@ -2657,29 +2720,95 @@ export default function AdminPage() {
                               );
                             })()}
 
-                            {/* Inline Preise: Mietbedingungen */}
+                            {/* Inline Preise: Mietbedingungen / FAQ */}
                             {editingSectionId === 'preise_conditions' && (() => {
                               const pricing = cms.pricing || {};
                               const conds = pricing.conditions || pricingPageData.conditions;
+                              const saveConds = (next) =>
+                                setCms({ ...cms, pricing: { ...pricing, conditions: next } });
                               const updateCond = (i, patch) => {
                                 const next = [...conds];
                                 next[i] = { ...conds[i], ...patch };
-                                setCms({ ...cms, pricing: { ...pricing, conditions: next } });
+                                saveConds(next);
                               };
                               return (
                                 <div className="space-y-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newId = `faq-${Date.now()}`;
+                                      saveConds([
+                                        ...conds,
+                                        {
+                                          id: newId,
+                                          title: 'Neue Frage / Mietbedingung',
+                                          paragraphs: ['Antwort oder Bedingungstext eingeben.'],
+                                        },
+                                      ]);
+                                      requestAnimationFrame(() =>
+                                        setTimeout(
+                                          () =>
+                                            document
+                                              .getElementById(`condition-card-${newId}`)
+                                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                                          40,
+                                        ),
+                                      );
+                                    }}
+                                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                    <span>Neuen FAQ- / Bedingungspunkt hinzufügen</span>
+                                  </button>
+
                                   {conds.map((c, i) => (
-                                    <div key={c.id || i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                    <div
+                                      id={`condition-card-${c.id || i}`}
+                                      key={c.id || i}
+                                      className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-spartan font-bold text-xs text-[#889028]">
+                                          #{i + 1}
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => saveConds(moveItem(conds, i, -1))}
+                                            disabled={i === 0}
+                                            className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                          >
+                                            <ArrowUp className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => saveConds(moveItem(conds, i, 1))}
+                                            disabled={i === conds.length - 1}
+                                            className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                          >
+                                            <ArrowDown className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => saveConds(conds.filter((_, idx) => idx !== i))}
+                                            className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
+                                            title="Entfernen"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
                                       <input
                                         type="text"
                                         value={c.title || ''}
-                                        placeholder="Titel"
+                                        placeholder="Titel / Frage"
                                         onChange={(e) => updateCond(i, { title: e.target.value })}
                                         className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
                                       />
                                       <textarea
                                         rows={4}
                                         value={(c.paragraphs || []).join('\n')}
+                                        placeholder="Absätze (1 Absatz pro Zeile)"
                                         onChange={(e) =>
                                           updateCond(i, {
                                             paragraphs: e.target.value
