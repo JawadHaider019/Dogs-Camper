@@ -1,0 +1,26 @@
+{
+  "name": "dog-camper-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API und PostgreSQL-Datenhaltung für die Dog-Camper Website",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "migrate": "node src/migrate.js",
+    "create-admin": "node scripts/create-admin.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "pg": "^8.13.1",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
