@@ -856,7 +856,7 @@ export default function AdminPage() {
                         { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection />, edit: 'availability' },
                         { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
                         { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
-                        { id: 'podcast', label: 'Podcast', el: <PodcastSection />, edit: 'podcast' },
+                        { id: 'podcast', label: 'Podcast', el: <PodcastSection adminPreview />, edit: 'podcast' },
                         { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
                         { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
                       ].map((sec) => (
@@ -1138,6 +1138,42 @@ export default function AdminPage() {
                                 </div>
                               );
                             })()}
+
+                            {/* Inline Podcast Enable/Disable Toggle inside Podcast Drawer */}
+                            {editingSectionId === 'podcast' && (
+                              <div className="pt-3 border-t border-[#F4F2E6] flex items-center justify-between gap-3">
+                                <div>
+                                  <div className="font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Podcast auf der Website anzeigen
+                                  </div>
+                                  <div className="font-body text-xs text-[#585828]">
+                                    Deaktiviere diesen Bereich, um ihn auf der Live-Website auszublenden.
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCms({
+                                      ...cms,
+                                      texts: {
+                                        ...cms.texts,
+                                        podcastEnabled:
+                                          cms.texts?.podcastEnabled === 'false' ? 'true' : 'false',
+                                      },
+                                    })
+                                  }
+                                  className={`px-3.5 py-2 font-spartan font-extrabold text-xs uppercase tracking-wider border cursor-pointer shrink-0 ${
+                                    cms.texts?.podcastEnabled === 'false'
+                                      ? 'bg-amber-100 border-amber-400 text-amber-900'
+                                      : 'bg-[#384808] border-[#384808] text-white'
+                                  }`}
+                                >
+                                  {cms.texts?.podcastEnabled === 'false'
+                                    ? 'Deaktiviert (Einschalten)'
+                                    : 'Aktiviert (Ausschalten)'}
+                                </button>
+                              </div>
+                            )}
 
                             {/* Inline Addon Cards Editor inside Zusatzpakete Drawer */}
                             {editingSectionId === 'addons' && (() => {

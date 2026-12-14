@@ -239,6 +239,7 @@ export function mergeSiteData(cms) {
       items: pickJson(texts.addonsItemsJson, staticContent.addons.items),
     },
     podcast: {
+      enabled: texts.podcastEnabled !== 'false',
       embedUrl: pick(
         texts.podcastEmbedUrl,
         'https://open.spotify.com/embed/episode/6PfaeolmmDGZ87mJmAkZoq?utm_source=generator&theme=0',
