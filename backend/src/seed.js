@@ -429,7 +429,7 @@ export async function ensureSeedData() {
     const email = process.env.DEFAULT_ADMIN_EMAIL || 'admin@dog-camper.de';
     const password = process.env.DEFAULT_ADMIN_PASSWORD || 'DogCamper2027!';
     await upsertAdmin(email, password);
-    console.log(`[seed] Standard-Admin angelegt: ${email}`);
+    console.log(`[seed] Default admin created: ${email}`);
   }
 
   await withTransaction(async (client) => {
@@ -438,7 +438,7 @@ export async function ensureSeedData() {
       for (const [k, v] of Object.entries(INITIAL_TEXTS)) {
         await client.query('INSERT INTO texts (key, value) VALUES ($1, $2)', [k, v]);
       }
-      console.log('[seed] Standard-Texte angelegt.');
+      console.log('[seed] Default texts seeded.');
     }
 
     const { rows: vehicleRows } = await client.query('SELECT count(*)::int AS n FROM vehicles');
@@ -450,7 +450,7 @@ export async function ensureSeedData() {
           [v.id, i, v.visible !== false, JSON.stringify(v)],
         );
       }
-      console.log('[seed] Standard-Fahrzeuge angelegt.');
+      console.log('[seed] Default vehicles seeded.');
     }
 
     const { rows: pricingRows } = await client.query('SELECT count(*)::int AS n FROM pricing');
@@ -459,7 +459,7 @@ export async function ensureSeedData() {
         'main',
         JSON.stringify(INITIAL_PRICING),
       ]);
-      console.log('[seed] Standard-Preise angelegt.');
+      console.log('[seed] Default pricing seeded.');
     }
 
     const { rows: reviewRows } = await client.query('SELECT count(*)::int AS n FROM reviews');
@@ -471,7 +471,7 @@ export async function ensureSeedData() {
           [i, r.quote, r.author, r.meta, r.image],
         );
       }
-      console.log('[seed] Standard-Kundenstimmen angelegt.');
+      console.log('[seed] Default reviews seeded.');
     }
 
     const { rows: blogRows } = await client.query('SELECT count(*)::int AS n FROM blog_posts');
@@ -491,7 +491,7 @@ export async function ensureSeedData() {
           ],
         );
       }
-      console.log('[seed] Standard-Blogbeiträge angelegt.');
+      console.log('[seed] Default blog posts seeded.');
     }
   });
 }

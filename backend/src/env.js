@@ -32,7 +32,7 @@ const isProd = process.env.NODE_ENV === 'production';
 function required(name, hint) {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} fehlt. ${hint}`);
+    throw new Error(`${name} is required. ${hint}`);
   }
   return value;
 }
@@ -43,7 +43,7 @@ export const env = {
 
   databaseUrl: required(
     'DATABASE_URL',
-    'Beispiel: postgres://dogcamper:passwort@localhost:5432/dogcamper',
+    'Example: postgres://dogcamper:password@localhost:5432/dogcamper',
   ),
 
   // Only these origins may call the API from a browser with credentials.
@@ -67,5 +67,5 @@ export const env = {
 };
 
 if (env.isProd && env.allowedOrigins.some((o) => o.includes('localhost'))) {
-  console.warn('[config] ALLOWED_ORIGINS enthält localhost, obwohl NODE_ENV=production ist.');
+  console.warn('[config] ALLOWED_ORIGINS contains localhost while NODE_ENV=production.');
 }

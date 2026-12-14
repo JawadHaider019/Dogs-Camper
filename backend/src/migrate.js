@@ -120,12 +120,12 @@ export async function runMigrations() {
 
     const pending = MIGRATIONS.filter((m) => !applied.has(m.version));
     if (pending.length === 0) {
-      console.log(`[migrate] Schema aktuell (${applied.size} Migrationen).`);
+      console.log(`[migrate] Schema up to date (${applied.size} migrations).`);
       return;
     }
 
     for (const migration of pending) {
-      console.log(`[migrate] wende an: ${migration.version}`);
+      console.log(`[migrate] Applying: ${migration.version}`);
       await client.query('BEGIN');
       try {
         await client.query(migration.sql);
@@ -135,10 +135,10 @@ export async function runMigrations() {
         await client.query('COMMIT');
       } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
-        throw new Error(`Migration ${migration.version} fehlgeschlagen: ${err.message}`);
+        throw new Error(`Migration ${migration.version} failed: ${err.message}`);
       }
     }
-    console.log(`[migrate] ${pending.length} Migration(en) angewendet.`);
+    console.log(`[migrate] Applied ${pending.length} migration(s).`);
   } finally {
     await client.query('SELECT pg_advisory_unlock($1)', [874_201_993]).catch(() => {});
     client.release();

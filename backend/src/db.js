@@ -16,7 +16,7 @@ export const pool = new pg.Pool({
 
 pool.on('error', (err) => {
   // An idle client dropped by the server must not take the process with it.
-  console.error('[db] Fehler bei inaktiver Verbindung:', err.message);
+  console.error('[db] Idle client error:', err.message);
 });
 
 export const query = (text, params) => pool.query(text, params);

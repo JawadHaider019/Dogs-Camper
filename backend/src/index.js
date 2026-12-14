@@ -331,11 +331,11 @@ async function start() {
   await runMigrations();
   await ensureSeedData();
   app.listen(env.port, () => {
-    console.log(`[backend] Dog-Camper API läuft auf http://localhost:${env.port}`);
+    console.log(`[backend] Dog-Camper API listening on http://localhost:${env.port}`);
   });
 }
 
 start().catch((err) => {
-  console.error('[backend] Start fehlgeschlagen:', err);
+  console.error('[backend] Startup failed:', err);
   process.exit(1);
 });

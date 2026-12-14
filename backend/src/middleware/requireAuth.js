@@ -7,7 +7,7 @@ export async function attachAdmin(req, _res, next) {
   try {
     req.admin = await sessionUser(req.cookies?.[COOKIE_NAME]);
   } catch (err) {
-    console.error('[auth] Session konnte nicht geprüft werden:', err.message);
+    console.error('[auth] Failed to verify session:', err.message);
     req.admin = null;
   }
   next();
