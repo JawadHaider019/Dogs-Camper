@@ -380,21 +380,21 @@ const INITIAL_REVIEWS = [
       'Lieber Detlef, Danke für zwei wunderschöne Wochen und das ich mich immer mit Fragen bei Dir melden durfte. Wir haben uns von der ersten Sekunde in unserem „Pepper“ wohl gefühlt und die Ruhe am Meer genossen. Ganz viele liebe Grüße und bis zum nächsten Mal.',
     author: 'Steffi und Christiane',
     meta: 'mit Lola • Ostsee & Meer',
-    image: '/images/live/testi-1.jpg',
+    image: '/images/live/testi-1.webp',
   },
   {
     quote:
       'Es war wirklich eine traumhafte Reise, von Anfang an ein Gefühl von Urlaub und Freiheit. Alles verlief reibungslos und bei Anliegen stand Detlef immer zur Seite. Unsere Fellnase hatte genug Platz und ein riesiges Kuschelbett. Unser Hund und wir haben uns rundum wohl gefühlt.',
     author: 'Vanessa, Lars und Paula',
     meta: 'mit Paula • Traumhafte Auszeit',
-    image: '/images/live/testi-2.jpg',
+    image: '/images/live/testi-2.webp',
   },
   {
     quote:
       'Wenn man mit einem gemieteten Wohnmobil seinen Urlaub genießen will, ist man bei Dog-Camper genau richtig. Der unkomplizierte Ablauf vor und nach der Vermietung sowie die kleinen Extras für die Fellnasen haben den perfekten Einstieg in eine unvergessliche Zeit geebnet.',
     author: 'Michael und Daniela',
     meta: 'mit Kora • Rundum sorglos',
-    image: '/images/live/testi-3.jpg',
+    image: '/images/live/testi-3.webp',
   },
 ];
 
