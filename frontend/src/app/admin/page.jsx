@@ -1195,11 +1195,12 @@ export default function AdminPage() {
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={() =>
+                                    onClick={() => {
+                                      const newId = `addon-${Date.now()}`;
                                       saveAddons([
                                         ...addonsList,
                                         {
-                                          id: `addon-${Date.now()}`,
+                                          id: newId,
                                           title: 'Neues Zusatzpaket',
                                           price: 'Auf Anfrage',
                                           desc: 'Beschreibung des neuen Zusatzpakets.',
@@ -1207,15 +1208,28 @@ export default function AdminPage() {
                                           imageAlt: 'Neues Zusatzpaket',
                                           ctaLabel: 'Zur Anfrage hinzufügen',
                                         },
-                                      ])
-                                    }
+                                      ]);
+                                      requestAnimationFrame(() =>
+                                        setTimeout(
+                                          () =>
+                                            document
+                                              .getElementById(`addon-card-${newId}`)
+                                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                                          40,
+                                        ),
+                                      );
+                                    }}
                                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
                                   >
                                     <Plus className="w-4 h-4" />
                                     <span>Neues Zusatzpaket hinzufügen</span>
                                   </button>
                                   {addonsList.map((ad, idx) => (
-                                    <div key={ad.id || idx} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                    <div
+                                      id={`addon-card-${ad.id || idx}`}
+                                      key={ad.id || idx}
+                                      className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2"
+                                    >
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="font-spartan font-extrabold text-xs uppercase text-[#384808]">
                                           {String(idx + 1).padStart(2, '0')} • {ad.title || 'Zusatzpaket'}
@@ -1467,13 +1481,14 @@ export default function AdminPage() {
                               <div className="space-y-4">
                                 <button
                                   type="button"
-                                  onClick={() =>
+                                  onClick={() => {
+                                    const newId = `fahrzeug-${Date.now()}`;
                                     setCms({
                                       ...cms,
                                       vehicles: [
                                         ...cms.vehicles,
                                         {
-                                          id: `fahrzeug-${Date.now()}`,
+                                          id: newId,
                                           shortTitle: 'Neues Fahrzeug',
                                           title: 'Dog-Camper Neues Modell',
                                           subtitle: 'Kompakt & hundefreundlich',
@@ -1496,8 +1511,17 @@ export default function AdminPage() {
                                           visible: true,
                                         },
                                       ],
-                                    })
-                                  }
+                                    });
+                                    requestAnimationFrame(() =>
+                                      setTimeout(
+                                        () =>
+                                          document
+                                            .getElementById(`fleet-card-${newId}`)
+                                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                                        40,
+                                      ),
+                                    );
+                                  }}
                                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
                                 >
                                   <Plus className="w-4 h-4" />
@@ -1542,6 +1566,7 @@ export default function AdminPage() {
 
                                   return (
                                   <div
+                                    id={`fleet-card-${v.id}`}
                                     key={v.id}
                                     className={`border p-4 space-y-3 ${
                                       v.visible === false
