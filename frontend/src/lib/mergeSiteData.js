@@ -80,6 +80,26 @@ export function mergeSiteData(cms) {
         texts.welcomeP2,
         'Unsere Wohnmobile sind neuwertig, top gewartet und bieten dir höchsten Komfort, moderne Technik und eine durchdachte Ausstattung – perfekt für entspannte Reisen mit Hund.',
       ),
+      pillarsHeading: pick(
+        texts.welcomePillarsHeading,
+        'Dog-Camper – die Wohnmobilvermietung für Hundebesitzer',
+      ),
+      pillar1: pick(
+        texts.welcomePillar1,
+        'Hunde sind Ehrengäste – dein Hund reist bei uns kostenlos mit',
+      ),
+      pillar2: pick(
+        texts.welcomePillar2,
+        'Voll ausgestattete Wohnmobile – teilweise mit Standklimaanlage',
+      ),
+      pillar3: pick(
+        texts.welcomePillar3,
+        'Kein Einräumen nötig – Geschirr, Kaffeemaschine & Campingzubehör sind bereits an Bord',
+      ),
+      pillarsClosing: pick(
+        texts.welcomePillarsClosing,
+        'Bei Dog-Camper gilt: Ein Preis, volle Planungssicherheit. Keine versteckten Kosten – einfach einsteigen und losfahren.',
+      ),
       verkaufImage: pick(texts.verkaufImage, '/images/live/fahrzeugverkauf.webp'),
       fellnasenImage: pick(texts.fellnasenImage, '/images/live/fellnasenposing.webp'),
       actionCrossImage: pick(texts.actionCrossImage, '/images/live/action-cross.webp'),

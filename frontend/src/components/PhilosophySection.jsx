@@ -169,26 +169,26 @@ export function PhilosophySection() {
               className="bg-[#F4F2E6] border border-[#A09048]/35 p-6 sm:p-8 space-y-5"
             >
               <h3 className="font-spartan font-extrabold uppercase text-lg sm:text-xl text-[#384808] tracking-tight">
-                Dog-Camper – die Wohnmobilvermietung für Hundebesitzer
+                {welcome.pillarsHeading}
               </h3>
 
               <div className="grid grid-cols-1 gap-3">
                 {[
                   {
                     Icon: PawPrint,
-                    text: 'Hunde sind Ehrengäste – dein Hund reist bei uns kostenlos mit',
+                    text: welcome.pillar1,
                   },
                   {
                     Icon: Snowflake,
-                    text: 'Voll ausgestattete Wohnmobile – teilweise mit Standklimaanlage',
+                    text: welcome.pillar2,
                   },
                   {
                     Icon: Backpack,
-                    text: 'Kein Einräumen nötig – Geschirr, Kaffeemaschine & Campingzubehör sind bereits an Bord',
+                    text: welcome.pillar3,
                   },
-                ].map(({ Icon, text }) => (
+                ].map(({ Icon, text }, idx) => (
                   <div
-                    key={text}
+                    key={idx}
                     className="group relative overflow-hidden flex items-center gap-4 bg-white border border-[#A09048]/25 px-4 py-3.5 transition-colors hover:border-[#A09048]"
                   >
                     <span className="relative z-10 w-9 h-9 bg-[#384808] group-hover:bg-[#A09048] text-[#A09048] group-hover:text-[#172002] flex items-center justify-center shrink-0 transition-colors duration-300">
@@ -202,8 +202,7 @@ export function PhilosophySection() {
               </div>
 
               <p className="font-body text-sm sm:text-base font-semibold text-[#384808] pt-3 border-t border-[#A09048]/25">
-                Bei Dog-Camper gilt: Ein Preis, volle Planungssicherheit. Keine versteckten Kosten
-                – einfach einsteigen und losfahren.
+                {welcome.pillarsClosing}
               </p>
             </motion.div>
           </div>
