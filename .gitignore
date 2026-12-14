@@ -3,5 +3,10 @@ node_modules/
 .next-verify/
 .env
 .env.local
-data/
+# Runtime upload storage only. A bare "data/" also matched frontend/src/data,
+# which holds source files (content.js, pages.js) the build imports as
+# @/data/... — they were silently kept out of the repository.
+/data/
+backend/data/
+frontend/data/
 public/uploads/
