@@ -1020,13 +1020,29 @@ export default function AdminPage() {
                   </SiteContentProvider>
 
                   {/* Slide-out Section Edit Drawer */}
-                  {editingSectionId && SECTION_EDITORS[editingSectionId] && (
+                  {(() => {
+                    const isSingleVehicleEdit =
+                      typeof editingSectionId === 'string' && editingSectionId.startsWith('fleet:');
+                    const singleVehicleId = isSingleVehicleEdit
+                      ? editingSectionId.slice('fleet:'.length)
+                      : null;
+                    const activeSectionKey = isSingleVehicleEdit ? 'fleet' : editingSectionId;
+                    const activeSectionEditor = activeSectionKey
+                      ? SECTION_EDITORS[activeSectionKey]
+                      : null;
+                    const singleVehicleObj = isSingleVehicleEdit
+                      ? (cms.vehicles || []).find((v) => v.id === singleVehicleId)
+                      : null;
+                    if (!editingSectionId || !activeSectionEditor) return null;
+                    return (
                     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
                       <div className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-[#A09048]/40 flex flex-col justify-between overflow-y-auto">
                         <div className="p-6 space-y-5">
                           <div className="flex items-center justify-between border-b border-[#F4F2E6] pb-4">
                             <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
-                              {SECTION_EDITORS[editingSectionId].label}
+                              {isSingleVehicleEdit
+                                ? `Fahrzeug: ${singleVehicleObj?.shortTitle || singleVehicleObj?.title || singleVehicleId}`
+                                : activeSectionEditor.label}
                             </h3>
                             <button
                               type="button"
@@ -1039,7 +1055,7 @@ export default function AdminPage() {
                           </div>
 
                           <div className="space-y-4">
-                            {SECTION_EDITORS[editingSectionId].fields.map((f) => {
+                            {(isSingleVehicleEdit ? [] : activeSectionEditor.fields).map((f) => {
                               const fieldVal = getFieldValue(f.key);
                               return (
                                 <div key={f.key}>
@@ -1611,11 +1627,20 @@ export default function AdminPage() {
                             })()}
 
                             {/* Inline Vehicles Editor inside Seiteninhalte Drawer */}
-                            {editingSectionId === 'fleet' && (
+                            {activeSectionKey === 'fleet' && (
                               <div className="space-y-4">
-                                <button
-                                  type="button"
-                                  onClick={() => {
+                                {isSingleVehicleEdit ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSectionId('fleet')}
+                                    className="px-3 py-1.5 bg-[#F4F2E6] border border-[#A09048]/40 text-[#384808] font-spartan font-bold text-xs uppercase tracking-wider cursor-pointer"
+                                  >
+                                    ← Alle Fahrzeuge anzeigen / Neues hinzufügen
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
                                     const newId = `fahrzeug-${Date.now()}`;
                                     setCms({
                                       ...cms,
@@ -1661,8 +1686,10 @@ export default function AdminPage() {
                                   <Plus className="w-4 h-4" />
                                   <span>Neues Fahrzeug hinzufügen</span>
                                 </button>
+                                )}
 
                                 {cms.vehicles.map((v, idx) => {
+                                  if (isSingleVehicleEdit && v.id !== singleVehicleId) return null;
                                   const baseFleet =
                                     staticContent.fleet.vehicles.find((fv) => fv.id === v.id) || {};
                                   const updateV = (patch) => {
@@ -2849,7 +2876,8 @@ export default function AdminPage() {
                         </div>
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
 

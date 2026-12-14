@@ -397,19 +397,26 @@ export function FahrzeugvorstellungSections({ onOpenInquiry, adminPreview = fals
       <section className="relative py-14 sm:py-20 bg-[#F4F2E6]/35">
         {adminPreview && onEditSection && (
           <AdminEditPill
-            label="Fahrzeug-Details bearbeiten"
+            label="Alle Fahrzeuge / Neu hinzufügen"
             onClick={() => onEditSection('fleet')}
           />
         )}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12 sm:space-y-16">
           {vehicles.map((vehicle, idx) => (
-            <VehicleShowcaseCard
-              key={vehicle.id}
-              vehicle={vehicle}
-              index={idx}
-              onInquire={onOpenInquiry}
-              onOpenLightbox={setLightbox}
-            />
+            <div key={vehicle.id} className="relative">
+              {adminPreview && onEditSection && (
+                <AdminEditPill
+                  label={`${vehicle.shortTitle || vehicle.title} bearbeiten`}
+                  onClick={() => onEditSection(`fleet:${vehicle.id}`)}
+                />
+              )}
+              <VehicleShowcaseCard
+                vehicle={vehicle}
+                index={idx}
+                onInquire={onOpenInquiry}
+                onOpenLightbox={setLightbox}
+              />
+            </div>
           ))}
         </div>
       </section>
