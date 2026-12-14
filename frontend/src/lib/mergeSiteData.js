@@ -219,6 +219,17 @@ export function mergeSiteData(cms) {
       lead: pick(texts.aboutLead, staticContent.aboutUs.lead),
       image: pick(texts.aboutImage, staticContent.aboutUs.image),
       stats: pickJson(texts.aboutStatsJson, staticContent.aboutUs.stats),
+      chapters: pickJson(texts.aboutChaptersJson, staticContent.aboutUs.chapters),
+      booking: {
+        ...staticContent.aboutUs.booking,
+        heading: pick(texts.aboutBookingHeading, staticContent.aboutUs.booking.heading),
+        email,
+        phone: phoneDisplay,
+        phoneHref: telHref(phoneDisplay, staticContent.aboutUs.booking.phoneHref),
+        greeting: pick(texts.aboutBookingGreeting, staticContent.aboutUs.booking.greeting),
+        teamLabel: pick(texts.aboutBookingTeamLabel, staticContent.aboutUs.booking.teamLabel),
+        names: pick(texts.aboutBookingNames, staticContent.aboutUs.booking.names),
+      },
     },
     addons: {
       ...staticContent.addons,

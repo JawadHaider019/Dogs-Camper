@@ -146,12 +146,15 @@ const SECTION_EDITORS = {
     ],
   },
   about: {
-    label: 'Über uns & Zähler',
+    label: 'Über uns, Story & Zähler',
     fields: [
       { key: 'aboutTag', label: 'Über-uns-Badge', type: 'text' },
       { key: 'aboutHeadline', label: 'Über-uns-Überschrift', type: 'text' },
-      { key: 'aboutLead', label: 'Über-uns-Einleitung', type: 'textarea' },
       { key: 'aboutImage', label: 'Über-uns-Bild', type: 'image' },
+      { key: 'aboutBookingHeading', label: 'Buchungs-Box Überschrift', type: 'text' },
+      { key: 'aboutBookingGreeting', label: 'Grußformel (z. B. Herzliche Grüße)', type: 'text' },
+      { key: 'aboutBookingTeamLabel', label: 'Team-Bezeichnung (z. B. Dein Dog-Camper-Team)', type: 'text' },
+      { key: 'aboutBookingNames', label: 'Team-Namen', type: 'text' },
     ],
   },
   addons: {
@@ -595,7 +598,6 @@ export default function AdminPage() {
       nrwPoint6Title: content.welcome?.nrwPoint6Title,
       nrwPoint6Desc: content.welcome?.nrwPoint6Desc,
       fleetHeadline: content.fleet?.headline,
-      nrwPoint6Desc: content.welcome?.nrwPoint6Desc,
       availabilityTag: content.availability?.tag,
       availabilityHeadline: content.availability?.headline,
       availabilityWidgetUrl: content.availability?.widgetUrl,
@@ -605,6 +607,10 @@ export default function AdminPage() {
       aboutHeadline: content.aboutUs?.headline,
       aboutLead: content.aboutUs?.lead,
       aboutImage: content.aboutUs?.image,
+      aboutBookingHeading: content.aboutUs?.booking?.heading,
+      aboutBookingGreeting: content.aboutUs?.booking?.greeting,
+      aboutBookingTeamLabel: content.aboutUs?.booking?.teamLabel,
+      aboutBookingNames: content.aboutUs?.booking?.names,
       addonsTag: content.addons?.tag,
       addonsHeadline: content.addons?.headline,
       addonsSubheadline: content.addons?.subheadline,
@@ -980,46 +986,155 @@ export default function AdminPage() {
                             {/* Inline Counters Editor inside Über uns Drawer */}
                             {editingSectionId === 'about' && (() => {
                               let stats = staticContent.aboutUs.stats;
+                              let chapters = staticContent.aboutUs.chapters;
                               try {
                                 if (cms.texts?.aboutStatsJson) stats = JSON.parse(cms.texts.aboutStatsJson);
                               } catch {}
+                              try {
+                                if (cms.texts?.aboutChaptersJson) chapters = JSON.parse(cms.texts.aboutChaptersJson);
+                              } catch {}
+                              const updateChapter = (cIdx, patch) => {
+                                const next = [...chapters];
+                                next[cIdx] = { ...chapters[cIdx], ...patch };
+                                setCms({
+                                  ...cms,
+                                  texts: { ...cms.texts, aboutChaptersJson: JSON.stringify(next) },
+                                });
+                              };
                               return (
-                                <div className="space-y-3 pt-3 border-t border-[#F4F2E6]">
-                                  <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
-                                    Zähler / Kennzahlen
-                                  </span>
-                                  {stats.map((st, idx) => (
-                                    <div key={st.id || idx} className="grid grid-cols-3 gap-2">
-                                      <input
-                                        type="text"
-                                        value={st.value}
-                                        placeholder="Zahl"
-                                        onChange={(e) => {
-                                          const next = [...stats];
-                                          next[idx] = { ...st, value: e.target.value };
-                                          setCms({
-                                            ...cms,
-                                            texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
-                                          });
-                                        }}
-                                        className="h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-bold"
-                                      />
-                                      <input
-                                        type="text"
-                                        value={st.label}
-                                        placeholder="Beschriftung"
-                                        onChange={(e) => {
-                                          const next = [...stats];
-                                          next[idx] = { ...st, label: e.target.value };
-                                          setCms({
-                                            ...cms,
-                                            texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
-                                          });
-                                        }}
-                                        className="col-span-2 h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
-                                      />
-                                    </div>
-                                  ))}
+                                <div className="space-y-5 pt-3 border-t border-[#F4F2E6]">
+                                  <div className="space-y-3">
+                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                      Zähler / Kennzahlen
+                                    </span>
+                                    {stats.map((st, idx) => (
+                                      <div key={st.id || idx} className="grid grid-cols-3 gap-2">
+                                        <input
+                                          type="text"
+                                          value={st.value}
+                                          placeholder="Zahl"
+                                          onChange={(e) => {
+                                            const next = [...stats];
+                                            next[idx] = { ...st, value: e.target.value };
+                                            setCms({
+                                              ...cms,
+                                              texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
+                                            });
+                                          }}
+                                          className="h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-bold"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={st.label}
+                                          placeholder="Beschriftung"
+                                          onChange={(e) => {
+                                            const next = [...stats];
+                                            next[idx] = { ...st, label: e.target.value };
+                                            setCms({
+                                              ...cms,
+                                              texts: { ...cms.texts, aboutStatsJson: JSON.stringify(next) },
+                                            });
+                                          }}
+                                          className="col-span-2 h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+
+                                  <div className="space-y-3 pt-3 border-t border-[#F4F2E6]">
+                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                      Story-Kapitel ({chapters.length})
+                                    </span>
+                                    {chapters.map((ch, cIdx) => (
+                                      <div
+                                        key={ch.id || cIdx}
+                                        className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2"
+                                      >
+                                        <div className="text-[10px] font-spartan font-extrabold uppercase text-[#889028]">
+                                          Kapitel {String(cIdx + 1).padStart(2, '0')}
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                            Titel
+                                          </label>
+                                          <input
+                                            type="text"
+                                            value={ch.title || ''}
+                                            onChange={(e) => updateChapter(cIdx, { title: e.target.value })}
+                                            className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                          />
+                                        </div>
+                                        {ch.lead !== undefined && (
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Einleitungszeile
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={ch.lead || ''}
+                                              onChange={(e) => updateChapter(cIdx, { lead: e.target.value })}
+                                              className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        )}
+                                        {Array.isArray(ch.paragraphs) && (
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Absätze (1 Absatz pro Zeile)
+                                            </label>
+                                            <textarea
+                                              rows={Math.max(2, ch.paragraphs.length + 1)}
+                                              value={ch.paragraphs.join('\n')}
+                                              onChange={(e) =>
+                                                updateChapter(cIdx, {
+                                                  paragraphs: e.target.value
+                                                    .split('\n')
+                                                    .map((s) => s.trim())
+                                                    .filter(Boolean),
+                                                })
+                                              }
+                                              className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        )}
+                                        {Array.isArray(ch.bullets) && (
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Aufzählungspunkte (1 Punkt pro Zeile)
+                                            </label>
+                                            <textarea
+                                              rows={Math.max(3, ch.bullets.length)}
+                                              value={ch.bullets.map((b) => b.text).join('\n')}
+                                              onChange={(e) => {
+                                                const lines = e.target.value.split('\n');
+                                                const nextBullets = lines
+                                                  .map((line, bIdx) => ({
+                                                    icon: ch.bullets[bIdx]?.icon || 'paw',
+                                                    text: line.trim(),
+                                                  }))
+                                                  .filter((b) => b.text);
+                                                updateChapter(cIdx, { bullets: nextBullets });
+                                              }}
+                                              className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        )}
+                                        {ch.closing !== undefined && (
+                                          <div>
+                                            <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                              Abschlusszeile
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={ch.closing || ''}
+                                              onChange={(e) => updateChapter(cIdx, { closing: e.target.value })}
+                                              className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               );
                             })()}
