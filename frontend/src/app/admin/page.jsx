@@ -2280,45 +2280,14 @@ export default function AdminPage() {
                                                   </button>
                                                 </div>
                                               ))}
-                                              <div className="flex gap-2">
-                                                <button
-                                                  type="button"
-                                                  onClick={() => setExtraImgs([...extraImgs, ''])}
-                                                  className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-white border border-[#A09048]/45 text-[#384808] font-spartan font-bold text-[11px] uppercase cursor-pointer hover:bg-[#F4F2E6]"
-                                                >
-                                                  <Plus className="w-3.5 h-3.5" />
-                                                  <span>Weiteres Bild-Feld</span>
-                                                </button>
-                                                <label className="inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-[#384808] text-white font-spartan font-bold text-[11px] uppercase cursor-pointer shrink-0">
-                                                  <Upload className="w-3.5 h-3.5" />
-                                                  <span>Neues Foto hochladen</span>
-                                                  <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    className="hidden"
-                                                    onChange={(e) => {
-                                                      const f = e.target.files?.[0];
-                                                      uploadImageFile(f, (url) => {
-                                                        setCms((prev) => {
-                                                          const updated = [...(prev.vehicles || [])];
-                                                          const cur = updated[idx] || {};
-                                                          const curPrimary = cur.image ?? cur.images?.[0] ?? '';
-                                                          const curExtra = Array.isArray(cur.images)
-                                                            ? cur.images.slice(1)
-                                                            : [];
-                                                          updated[idx] = {
-                                                            ...cur,
-                                                            images: curPrimary
-                                                              ? [curPrimary, ...curExtra, url]
-                                                              : [...curExtra, url],
-                                                          };
-                                                          return { ...prev, vehicles: updated };
-                                                        });
-                                                      });
-                                                    }}
-                                                  />
-                                                </label>
-                                              </div>
+                                              <button
+                                                type="button"
+                                                onClick={() => setExtraImgs([...extraImgs, ''])}
+                                                className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-white border border-[#A09048]/45 text-[#384808] font-spartan font-bold text-[11px] uppercase cursor-pointer hover:bg-[#F4F2E6]"
+                                              >
+                                                <Plus className="w-3.5 h-3.5" />
+                                                <span>Weiteres Bild-Feld</span>
+                                              </button>
                                             </div>
                                           );
                                         })()}
