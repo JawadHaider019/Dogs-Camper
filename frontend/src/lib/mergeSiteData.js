@@ -49,6 +49,10 @@ export function mergeSiteData(cms) {
       headlineLine2: pick(texts.heroHeadlineLine2, staticContent.hero.headlineLine2),
       subheadline: pick(texts.heroSubheadline, staticContent.hero.subheadline),
       posterSrc: pick(texts.heroPoster, staticContent.hero.posterSrc),
+      primaryCtaLabel: pick(texts.heroPrimaryCtaLabel, 'Verfügbarkeit prüfen'),
+      primaryCtaHref: pick(texts.heroPrimaryCtaHref, '#verfuegbarkeit'),
+      secondaryCtaLabel: pick(texts.heroSecondaryCtaLabel, 'Fahrzeuge ansehen'),
+      secondaryCtaHref: pick(texts.heroSecondaryCtaHref, '#flotte'),
       bentoTiles: {
         leftTop: pick(texts.bentoLeftTop, '/images/fleet-einzelbetten-1.webp'),
         leftBottom: pick(texts.bentoLeftBottom, '/images/philosophy-dogs.webp'),

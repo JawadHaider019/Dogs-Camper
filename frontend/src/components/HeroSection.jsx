@@ -32,14 +32,27 @@ const bentoTiles = {
  * and an action that disappears that fast is not an action.
  */
 function HeroActions() {
+  const { hero } = useSiteContent();
+
+  const handleAction = (href, fallbackId) => {
+    const target = href || `#${fallbackId}`;
+    if (target.startsWith('#')) {
+      scrollToElement(target.slice(1));
+    } else if (target.startsWith('http')) {
+      window.open(target, '_blank', 'noopener,noreferrer');
+    } else {
+      window.location.assign(target);
+    }
+  };
+
   return (
     <div className="pointer-events-auto grid grid-cols-2 sm:flex sm:flex-row items-center justify-center gap-2 sm:gap-3 w-full max-w-[390px] sm:max-w-none mx-auto px-2">
       <button
         type="button"
-        onClick={() => scrollToElement('verfuegbarkeit')}
+        onClick={() => handleAction(hero.primaryCtaHref, 'verfuegbarkeit')}
         className="tech-cta-primary tech-cta-square w-full sm:w-auto justify-center !h-10 sm:!h-[50px] !pl-2.5 sm:!pl-6 !pr-1.5 !gap-1.5 sm:!gap-3 !text-[10.5px] sm:!text-[14.5px] whitespace-nowrap"
       >
-        <span>Verfügbarkeit prüfen</span>
+        <span>{hero.primaryCtaLabel || 'Verfügbarkeit prüfen'}</span>
         <span className="tech-ci !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
           <CalendarDays className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </span>
@@ -47,10 +60,10 @@ function HeroActions() {
 
       <button
         type="button"
-        onClick={() => scrollToElement('flotte')}
+        onClick={() => handleAction(hero.secondaryCtaHref, 'flotte')}
         className="tech-cta-hero-ghost tech-cta-square w-full sm:w-auto justify-center !h-10 sm:!h-[50px] !px-2.5 sm:!px-6 !gap-1.5 sm:!gap-2.5 !text-[10.5px] sm:!text-sm whitespace-nowrap"
       >
-        <span>Fahrzeuge ansehen</span>
+        <span>{hero.secondaryCtaLabel || 'Fahrzeuge ansehen'}</span>
         <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
       </button>
     </div>
