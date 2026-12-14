@@ -121,6 +121,7 @@ export function BlogEditor({
   posts = [],
   onChangePosts,
   onSaveCms,
+  onRequestDelete,
   uploadImageFile,
   saving = false,
 }) {
@@ -222,6 +223,15 @@ export function BlogEditor({
   };
 
   const handleDeletePost = (idx) => {
+    const targetPost = posts[idx];
+    if (onRequestDelete) {
+      onRequestDelete(idx, targetPost?.title || 'Ohne Titel', () => {
+        const next = posts.filter((_, i) => i !== idx);
+        onChangePosts(next);
+        if (view === 'editor') setView('list');
+      });
+      return;
+    }
     const next = posts.filter((_, i) => i !== idx);
     onChangePosts(next);
     if (view === 'editor') setView('list');

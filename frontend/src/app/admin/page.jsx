@@ -27,6 +27,8 @@ import {
   Save,
   Trash2,
   Upload,
+  UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { getApiBase, resolveMediaUrl } from '@/lib/api';
@@ -293,6 +295,7 @@ function formatDateDe(val) {
 export default function AdminPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -305,14 +308,47 @@ export default function AdminPage() {
   const [activePage, setActivePage] = useState('home');
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [toasts, setToasts] = useState([]);
+  const [confirmModal, setConfirmModal] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadedUrl, setUploadedUrl] = useState('');
+
+  const showToast = useCallback((message, type = 'success') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  }, []);
+
+  const confirmAction = useCallback((opts) => {
+    setConfirmModal({
+      title: opts.title || 'Bestätigen',
+      message: opts.message || 'Möchtest du diese Aktion wirklich ausführen?',
+      confirmLabel: opts.confirmLabel || 'Bestätigen',
+      variant: opts.variant || 'danger',
+      onConfirm: opts.onConfirm,
+    });
+  }, []);
+
+  const [users, setUsers] = useState([]);
+  const [newUser, setNewUser] = useState({ email: '', password: '', role: 'editor' });
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [pwMsg, setPwMsg] = useState('');
+
+  // The API enforces this as well; the UI only hides what the role cannot use.
+  const role = currentUser?.role || 'admin';
+  const isAdmin = role === 'admin';
+  const isBlogOnly = role === 'editor';
+
+  const loadUsers = useCallback(async () => {
+    const res = await fetch(`${getApiBase()}/api/admin/users`, { credentials: 'include' });
+    if (res.ok) {
+      const json = await res.json();
+      setUsers(json.users || []);
+    }
+  }, []);
 
   const loadAdminData = useCallback(async () => {
     const base = getApiBase();
@@ -334,6 +370,8 @@ export default function AdminPage() {
       .then((r) => r.json())
       .then((d) => {
         setAuthenticated(Boolean(d.authenticated));
+        setCurrentUser(d.user || null);
+        if (d.user?.role === 'editor') setActiveTab('blog');
         setAuthChecked(true);
       })
       .catch(() => setAuthChecked(true));
@@ -343,6 +381,16 @@ export default function AdminPage() {
     if (!authenticated) return;
     loadAdminData();
   }, [authenticated, loadAdminData]);
+
+  useEffect(() => {
+    if (!authenticated || !isAdmin) return;
+    loadUsers();
+  }, [authenticated, isAdmin, loadUsers]);
+
+  // A blog editor has no business on the other tabs, even via a stale tab id.
+  useEffect(() => {
+    if (isBlogOnly && !['blog', 'history'].includes(activeTab)) setActiveTab('blog');
+  }, [isBlogOnly, activeTab]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -354,6 +402,9 @@ export default function AdminPage() {
       body: JSON.stringify({ email, password }),
     });
     if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setCurrentUser(data.user || null);
+      setActiveTab(data.user?.role === 'editor' ? 'blog' : 'dashboard');
       setAuthenticated(true);
       setPassword('');
     } else {
@@ -368,34 +419,38 @@ export default function AdminPage() {
       credentials: 'include',
     });
     setAuthenticated(false);
+    setCurrentUser(null);
     setCms(null);
     setOverview(null);
+    setUsers([]);
+    showToast('Erfolgreich abgemeldet.', 'info');
   };
 
   const saveCms = async (nextCms = cms) => {
+    // An editor posts only the blog, so a stale copy of the other sections in
+    // their browser can never overwrite what an admin changed meanwhile.
+    const payload = isBlogOnly ? { blogPosts: (nextCms || cms)?.blogPosts || [] } : nextCms;
     setSaving(true);
-    setStatusMsg('');
-    setErrorMsg('');
     try {
       const res = await fetch(`${getApiBase()}/api/cms`, {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextCms),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         const json = await res.json();
         setCms(json.data);
-        setStatusMsg('Änderungen in PostgreSQL gespeichert und sofort live!');
+        showToast('Änderungen in PostgreSQL gespeichert und sofort live!', 'success');
         loadAdminData();
-        setTimeout(() => setStatusMsg(''), 4000);
       } else {
         const data = await res.json().catch(() => ({}));
-        setErrorMsg(data.error || 'Fehler beim Speichern.');
+        showToast(data.error || 'Fehler beim Speichern.', 'error');
       }
     } catch {
-      setErrorMsg(
+      showToast(
         `Verbindung zum Backend (${getApiBase()}) fehlgeschlagen. Bitte prüfe, ob der Backend-Server läuft.`,
+        'error',
       );
     } finally {
       setSaving(false);
@@ -404,8 +459,6 @@ export default function AdminPage() {
 
   const restoreVersion = async (versionId) => {
     setSaving(true);
-    setStatusMsg('');
-    setErrorMsg('');
     try {
       const res = await fetch(`${getApiBase()}/api/admin/versions/${versionId}/restore`, {
         method: 'POST',
@@ -414,18 +467,66 @@ export default function AdminPage() {
       if (res.ok) {
         const json = await res.json();
         setCms(json.data);
-        setStatusMsg(`Version #${versionId} wiederhergestellt!`);
+        showToast(`Version #${versionId} wiederhergestellt!`, 'success');
         loadAdminData();
       } else {
-        setErrorMsg('Version konnte nicht wiederhergestellt werden.');
+        showToast('Version konnte nicht wiederhergestellt werden.', 'error');
       }
     } catch {
-      setErrorMsg(
+      showToast(
         `Verbindung zum Backend (${getApiBase()}) fehlgeschlagen. Bitte prüfe, ob der Backend-Server läuft.`,
+        'error',
       );
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    const res = await fetch(`${getApiBase()}/api/admin/users`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newUser),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      showToast(
+        data.user?.created
+          ? `Zugang ${data.user.email} angelegt (${data.user.role}).`
+          : `Zugang ${data.user?.email} aktualisiert.`,
+        'success',
+      );
+      setNewUser({ email: '', password: '', role: 'editor' });
+      loadUsers();
+      loadAdminData();
+    } else {
+      showToast(data.error || 'Zugang konnte nicht gespeichert werden.', 'error');
+    }
+  };
+
+  const handleDeleteUser = (user) => {
+    confirmAction({
+      title: 'Zugang löschen',
+      message: `Möchtest du den Zugang „${user.email}" wirklich löschen? Offene Sitzungen werden sofort beendet.`,
+      confirmLabel: 'Zugang löschen',
+      variant: 'danger',
+      onConfirm: async () => {
+        const res = await fetch(`${getApiBase()}/api/admin/users/${user.id}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showToast(`Zugang ${user.email} gelöscht.`, 'info');
+          loadUsers();
+          loadAdminData();
+        } else {
+          showToast(data.error || 'Zugang konnte nicht gelöscht werden.', 'error');
+        }
+      },
+    });
   };
 
   const handlePasswordChange = async (e) => {
@@ -450,7 +551,6 @@ export default function AdminPage() {
   const uploadImageFile = async (file, onSuccess) => {
     if (!file) return;
     setUploading(true);
-    setErrorMsg('');
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -461,13 +561,14 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (res.ok && data.url) {
-        setUploadedUrl(data.url);
         onSuccess?.(data.url);
-        setStatusMsg('Bild verkleinert, komprimiert & in PostgreSQL gespeichert!');
+        showToast('Bild verkleinert, als WebP komprimiert & gespeichert!', 'success');
         loadAdminData();
       } else {
-        setErrorMsg(data.error || 'Upload fehlgeschlagen.');
+        showToast(data.error || 'Upload fehlgeschlagen.', 'error');
       }
+    } catch {
+      showToast('Bild-Upload fehlgeschlagen.', 'error');
     } finally {
       setUploading(false);
     }
@@ -709,11 +810,17 @@ export default function AdminPage() {
   };
 
   const tabs = [
-    { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
-    { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit },
-    { id: 'blog', label: 'Blog', Icon: BookOpen },
-    { id: 'history', label: 'Verlauf & Konto', Icon: History },
-  ];
+    { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard, roles: ['admin'] },
+    { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit, roles: ['admin'] },
+    { id: 'blog', label: 'Blog', Icon: BookOpen, roles: ['admin', 'editor'] },
+    { id: 'users', label: 'Zugänge', Icon: Users, roles: ['admin'] },
+    {
+      id: 'history',
+      label: isAdmin ? 'Verlauf & Konto' : 'Mein Konto',
+      Icon: History,
+      roles: ['admin', 'editor'],
+    },
+  ].filter((tab) => tab.roles.includes(role));
 
   return (
     <MotionConfig reducedMotion="always">
@@ -731,10 +838,11 @@ export default function AdminPage() {
               </span>
               <div>
                 <div className="font-spartan font-extrabold uppercase text-sm sm:text-base leading-none">
-                  Dog-Camper CMS
+                  {isBlogOnly ? 'Dog-Camper Blog' : 'Dog-Camper CMS'}
                 </div>
                 <div className="text-[11px] text-[#A09048]">
-                  CVB-Verwaltung • PostgreSQL Live
+                  {currentUser?.email ? `${currentUser.email} • ` : ''}
+                  {isBlogOnly ? 'Nur Blog-Zugang' : 'Voller Admin-Zugang'}
                 </div>
               </div>
             </div>
@@ -756,12 +864,22 @@ export default function AdminPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#A09048] hover:bg-white text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{saving ? 'Speichere…' : 'Alles speichern'}</span>
+                <span>
+                  {saving ? 'Speichere…' : isBlogOnly ? 'Blog speichern' : 'Alles speichern'}
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() =>
+                  confirmAction({
+                    title: 'Abmelden bestätigen',
+                    message: 'Möchtest du dich wirklich aus dem Dog-Camper Admin-Bereich abmelden?',
+                    confirmLabel: 'Jetzt abmelden',
+                    variant: 'warning',
+                    onConfirm: handleLogout,
+                  })
+                }
                 title="Abmelden"
                 className="p-2 bg-transparent border border-[#A09048]/40 text-[#F4F2E6] hover:bg-white/10 cursor-pointer"
               >
@@ -799,19 +917,6 @@ export default function AdminPage() {
           </nav>
         </header>
 
-        {/* Banners */}
-        {statusMsg && (
-          <div className="bg-[#384808] text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
-            <Check className="w-4 h-4 inline mr-1.5 text-[#A09048]" />
-            {statusMsg}
-          </div>
-        )}
-        {errorMsg && (
-          <div className="bg-red-700 text-white px-4 py-2.5 text-center font-spartan font-bold text-xs uppercase tracking-wider">
-            {errorMsg}
-          </div>
-        )}
-
         {/* Full-Width Main Area (no sidebar, no animations) */}
         <main className="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-6 min-w-0">
           {!cms ? (
@@ -821,66 +926,179 @@ export default function AdminPage() {
               {/* 0. DASHBOARD */}
               {activeTab === 'dashboard' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white border border-[#A09048]/35 p-5">
-                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
-                        Fahrzeuge sichtbar
-                      </div>
-                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
-                        {overview?.stats?.vehiclesVisible ?? cms.vehicles.length} /{' '}
-                        {overview?.stats?.vehiclesTotal ?? cms.vehicles.length}
-                      </div>
+                  {/* Welcome & Quick Jump Strip */}
+                  <div className="bg-[#172002] text-white border border-[#A09048]/45 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="space-y-1.5">
+                      <span className="inline-block font-spartan font-bold text-[11px] uppercase tracking-[0.14em] text-[#A09048]">
+                        Dog-Camper Redaktion &amp; CMS
+                      </span>
+                      <h1 className="font-spartan font-extrabold uppercase text-2xl sm:text-3xl text-white m-0">
+                        Willkommen im Verwaltungsbereich
+                      </h1>
+                      <p className="font-body text-xs sm:text-sm text-[#F4F2E6]/80 m-0">
+                        Bearbeite alle Seiten direkt visuell, verwalte Fahrzeuge &amp; Preise oder erstelle neue Blog-Artikel.
+                      </p>
                     </div>
-                    <div className="bg-white border border-[#A09048]/35 p-5">
-                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
-                        Blog veröffentlicht
-                      </div>
-                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
-                        {overview?.stats?.blogPublished ?? 0} / {overview?.stats?.blogTotal ?? 0}
-                      </div>
-                    </div>
-                    <div className="bg-white border border-[#A09048]/35 p-5">
-                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
-                        Kundenstimmen
-                      </div>
-                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
-                        {overview?.stats?.reviewsTotal ?? cms.reviews.length}
-                      </div>
-                    </div>
-                    <div className="bg-white border border-[#A09048]/35 p-5">
-                      <div className="text-xs font-spartan font-bold uppercase text-[#889028]">
-                        Mediathek (DB)
-                      </div>
-                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-1">
-                        {overview?.stats?.uploadsTotal ?? uploads.length}
-                      </div>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: 'Startseite', action: () => { setActiveTab('texts'); setActivePage('home'); } },
+                        { label: 'Preise', action: () => { setActiveTab('texts'); setActivePage('preise'); } },
+                        { label: 'Fahrzeugvorstellung', action: () => { setActiveTab('texts'); setActivePage('fahrzeugvorstellung'); } },
+                        { label: 'Verfügbarkeit', action: () => { setActiveTab('texts'); setActivePage('verfuegbarkeit'); } },
+                        { label: 'Blog-Studio', action: () => setActiveTab('blog') },
+                      ].map((q) => (
+                        <button
+                          key={q.label}
+                          type="button"
+                          onClick={q.action}
+                          className="px-3.5 py-2 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] border border-[#A09048]/45 font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors"
+                        >
+                          {q.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
-                    <div className="flex items-center gap-2">
-                      <Database className="w-4 h-4 text-[#889028]" />
-                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
-                        Letzte Aktivitäten (Audit-Log)
-                      </h2>
-                    </div>
-                    {!overview?.auditLog?.length ? (
-                      <p className="text-sm text-[#585828] m-0">Noch keine Änderungen protokolliert.</p>
-                    ) : (
-                      <div className="divide-y divide-[#F4F2E6] text-xs sm:text-sm">
-                        {overview.auditLog.map((entry) => (
-                          <div key={entry.id} className="py-2.5 flex flex-wrap justify-between gap-2">
-                            <span>
-                              <strong className="font-spartan text-[#384808]">{entry.action}</strong>{' '}
-                              <span className="text-[#585828]">von {entry.actor || 'System'}</span>
-                            </span>
-                            <span className="text-[#889028] font-mono text-xs">
-                              {formatDateDe(entry.created_at)}
-                            </span>
-                          </div>
-                        ))}
+                  {/* 4 Live KPI Cards */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('texts'); setActivePage('fahrzeugvorstellung'); }}
+                      className="text-left bg-white border border-[#A09048]/35 hover:border-[#384808] p-5 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center justify-between text-xs font-spartan font-bold uppercase text-[#889028]">
+                        <span>Fahrzeuge sichtbar</span>
+                        <Car className="w-4 h-4 text-[#A09048]" />
                       </div>
-                    )}
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-2">
+                        {overview?.stats?.vehiclesVisible ?? cms.vehicles.length} /{' '}
+                        {overview?.stats?.vehiclesTotal ?? cms.vehicles.length}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('blog')}
+                      className="text-left bg-white border border-[#A09048]/35 hover:border-[#384808] p-5 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center justify-between text-xs font-spartan font-bold uppercase text-[#889028]">
+                        <span>Blog veröffentlicht</span>
+                        <BookOpen className="w-4 h-4 text-[#A09048]" />
+                      </div>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-2">
+                        {overview?.stats?.blogPublished ?? (cms.blogPosts || []).filter((p) => p.published).length} /{' '}
+                        {overview?.stats?.blogTotal ?? (cms.blogPosts || []).length}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('texts'); setActivePage('home'); setEditingSectionId('testimonials'); }}
+                      className="text-left bg-white border border-[#A09048]/35 hover:border-[#384808] p-5 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center justify-between text-xs font-spartan font-bold uppercase text-[#889028]">
+                        <span>Kundenstimmen</span>
+                        <MessageSquareQuote className="w-4 h-4 text-[#A09048]" />
+                      </div>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-2">
+                        {overview?.stats?.reviewsTotal ?? cms.reviews.length}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('history')}
+                      className="text-left bg-white border border-[#A09048]/35 hover:border-[#384808] p-5 cursor-pointer transition-colors"
+                    >
+                      <div className="flex items-center justify-between text-xs font-spartan font-bold uppercase text-[#889028]">
+                        <span>Versionen &amp; Bilder</span>
+                        <History className="w-4 h-4 text-[#A09048]" />
+                      </div>
+                      <div className="font-spartan font-extrabold text-3xl text-[#384808] mt-2">
+                        {(overview?.versions || []).length} <span className="text-sm font-bold text-[#889028]">• {uploads.length} WebP</span>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Audit Log & System Status */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-8 bg-white border border-[#A09048]/35 p-6 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Database className="w-4 h-4 text-[#889028]" />
+                          <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                            Letzte Aktivitäten (Audit-Log)
+                          </h2>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('history')}
+                          className="text-xs font-spartan font-bold uppercase text-[#889028] hover:text-[#384808] bg-transparent border-0 cursor-pointer"
+                        >
+                          Alle Versionen →
+                        </button>
+                      </div>
+                      {!overview?.auditLog?.length ? (
+                        <p className="text-sm text-[#585828] m-0">Noch keine Änderungen protokolliert.</p>
+                      ) : (
+                        <div className="divide-y divide-[#F4F2E6] text-xs sm:text-sm">
+                          {overview.auditLog.slice(0, 10).map((entry) => {
+                            const actionMap = {
+                              CMS_UPDATED: 'Inhalte gespeichert',
+                              ADMIN_LOGIN: 'Admin angemeldet',
+                              IMAGE_UPLOADED: 'Bild hochgeladen',
+                              VERSION_RESTORED: 'Version wiederhergestellt',
+                              PASSWORD_CHANGED: 'Passwort geändert',
+                            };
+                            return (
+                              <div key={entry.id} className="py-2.5 flex flex-wrap justify-between gap-2">
+                                <span>
+                                  <strong className="font-spartan text-[#384808]">
+                                    {actionMap[entry.action] || entry.action}
+                                  </strong>{' '}
+                                  <span className="text-[#585828]">von {entry.actor || 'System'}</span>
+                                </span>
+                                <span className="text-[#889028] font-mono text-xs">
+                                  {formatDateDe(entry.created_at)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-4 bg-white border border-[#A09048]/35 p-6 space-y-4">
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Systemstatus
+                      </h2>
+                      <div className="space-y-3 text-xs sm:text-sm">
+                        <div className="flex items-center justify-between p-3 bg-[#F4F2E6]/60 border border-[#A09048]/25">
+                          <span className="font-bold text-[#384808]">PostgreSQL Datenbank</span>
+                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-900 font-spartan font-bold text-[11px] uppercase">
+                            Verbunden
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between p-3 bg-[#F4F2E6]/60 border border-[#A09048]/25">
+                          <span className="font-bold text-[#384808]">Podcast-Sektion</span>
+                          <span
+                            className={`px-2 py-0.5 font-spartan font-bold text-[11px] uppercase ${
+                              cms.texts?.podcastEnabled === 'false'
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-emerald-100 text-emerald-900'
+                            }`}
+                          >
+                            {cms.texts?.podcastEnabled === 'false' ? 'Ausgeblendet' : 'Aktiv'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between p-3 bg-[#F4F2E6]/60 border border-[#A09048]/25">
+                          <span className="font-bold text-[#384808]">Bilder (WebP in DB)</span>
+                          <span className="font-spartan font-extrabold text-[#384808]">
+                            {overview?.stats?.uploadsTotal ?? uploads.length}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1408,7 +1626,17 @@ export default function AdminPage() {
                                           </button>
                                           <button
                                             type="button"
-                                            onClick={() => saveAddons(addonsList.filter((_, i) => i !== idx))}
+                                            onClick={() =>
+                                              confirmAction({
+                                                title: 'Zusatzpaket löschen',
+                                                message: `Möchtest du „${ad.title || 'Zusatzpaket'}“ wirklich entfernen?`,
+                                                confirmLabel: 'Entfernen',
+                                                onConfirm: () => {
+                                                  saveAddons(addonsList.filter((_, i) => i !== idx));
+                                                  showToast('Zusatzpaket entfernt.', 'info');
+                                                },
+                                              })
+                                            }
                                             className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
                                             title="Karte löschen"
                                           >
@@ -2385,9 +2613,17 @@ export default function AdminPage() {
                                         <button
                                           type="button"
                                           onClick={() =>
-                                            setCms({
-                                              ...cms,
-                                              reviews: cms.reviews.filter((_, i) => i !== idx),
+                                            confirmAction({
+                                              title: 'Kundenstimme löschen',
+                                              message: `Möchtest du die Bewertung von „${rev.author || 'Kunde'}“ wirklich entfernen?`,
+                                              confirmLabel: 'Entfernen',
+                                              onConfirm: () => {
+                                                setCms({
+                                                  ...cms,
+                                                  reviews: cms.reviews.filter((_, i) => i !== idx),
+                                                });
+                                                showToast('Kundenstimme entfernt.', 'info');
+                                              },
                                             })
                                           }
                                           className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
@@ -2915,7 +3151,17 @@ export default function AdminPage() {
                                           </button>
                                           <button
                                             type="button"
-                                            onClick={() => saveConds(conds.filter((_, idx) => idx !== i))}
+                                            onClick={() =>
+                                              confirmAction({
+                                                title: 'Mietbedingung / FAQ löschen',
+                                                message: `Möchtest du „${c.title || 'Eintrag'}“ wirklich entfernen?`,
+                                                confirmLabel: 'Entfernen',
+                                                onConfirm: () => {
+                                                  saveConds(conds.filter((_, idx) => idx !== i));
+                                                  showToast('Mietbedingung entfernt.', 'info');
+                                                },
+                                              })
+                                            }
                                             className="p-1 bg-white border border-red-300 text-red-600 cursor-pointer"
                                             title="Entfernen"
                                           >
@@ -2987,14 +3233,148 @@ export default function AdminPage() {
                   onSaveCms={(nextPosts) =>
                     saveCms(nextPosts ? { ...cms, blogPosts: nextPosts } : cms)
                   }
+                  onRequestDelete={(_idx, title, doDelete) =>
+                    confirmAction({
+                      title: 'Blog-Beitrag löschen',
+                      message: `Möchtest du den Beitrag „${title}“ wirklich entfernen? (Erst nach „Alles speichern“ endgültig aus der DB gelöscht.)`,
+                      confirmLabel: 'Beitrag löschen',
+                      variant: 'danger',
+                      onConfirm: () => {
+                        doDelete();
+                        showToast(`Beitrag „${title}“ entfernt.`, 'info');
+                      },
+                    })
+                  }
                   uploadImageFile={uploadImageFile}
                   saving={saving}
                 />
               )}
 
+              {/* 6. ZUGÄNGE (nur Admin) */}
+              {activeTab === 'users' && isAdmin && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-4 h-4 text-[#889028]" />
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Neuen Zugang anlegen
+                      </h2>
+                    </div>
+                    <p className="text-xs text-[#585828] m-0">
+                      Ein <strong>Blog-Redakteur</strong> sieht ausschließlich den Blog-Bereich und
+                      kann weder Seiteninhalte, Fahrzeuge und Preise ändern noch Versionen
+                      wiederherstellen. Eine bereits vorhandene E-Mail-Adresse bekommt das neue
+                      Passwort und die gewählte Rolle.
+                    </p>
+                    <form onSubmit={handleCreateUser} className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-spartan font-bold uppercase text-[#384808] mb-1">
+                          E-Mail
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={newUser.email}
+                          onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-spartan font-bold uppercase text-[#384808] mb-1">
+                          Passwort (mind. 12 Zeichen)
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={12}
+                          value={newUser.password}
+                          onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-spartan font-bold uppercase text-[#384808] mb-1">
+                          Rolle
+                        </label>
+                        <select
+                          value={newUser.role}
+                          onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                          className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm"
+                        >
+                          <option value="editor">Blog-Redakteur (nur Blog)</option>
+                          <option value="admin">Administrator (alles)</option>
+                        </select>
+                      </div>
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002] font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        Zugang speichern
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[#889028]" />
+                      <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                        Vorhandene Zugänge ({users.length})
+                      </h2>
+                    </div>
+                    {!users.length ? (
+                      <p className="text-sm text-[#585828] m-0">Keine Zugänge geladen.</p>
+                    ) : (
+                      <div className="divide-y divide-[#F4F2E6]">
+                        {users.map((u) => (
+                          <div
+                            key={u.id}
+                            className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                          >
+                            <div className="min-w-0">
+                              <strong className="font-spartan text-[#384808] break-all">
+                                {u.email}
+                              </strong>
+                              <div className="text-xs text-[#585828]">
+                                <span
+                                  className={`inline-block px-1.5 py-0.5 mr-1.5 font-spartan font-bold uppercase text-[10px] ${
+                                    u.role === 'admin'
+                                      ? 'bg-[#384808] text-white'
+                                      : 'bg-[#A09048]/30 text-[#384808]'
+                                  }`}
+                                >
+                                  {u.role === 'admin' ? 'Administrator' : 'Blog-Redakteur'}
+                                </span>
+                                seit {formatDateDe(u.created_at)}
+                              </div>
+                            </div>
+                            {currentUser?.id === u.id ? (
+                              <span className="text-[11px] text-[#889028] font-spartan font-bold uppercase shrink-0">
+                                Angemeldet
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteUser(u)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F4F2E6] hover:bg-red-700 text-[#384808] hover:text-white border border-[#A09048]/40 font-spartan font-bold text-xs uppercase cursor-pointer transition-colors shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Löschen</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* 7. VERLAUF & KONTO */}
               {activeTab === 'history' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div
+                  className={`grid grid-cols-1 gap-6 ${isAdmin ? 'lg:grid-cols-2' : 'max-w-xl'}`}
+                >
+                  {isAdmin && (
                   <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
                     <div className="flex items-center gap-2">
                       <History className="w-4 h-4 text-[#889028]" />
@@ -3035,12 +3415,13 @@ export default function AdminPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="bg-white border border-[#A09048]/35 p-6 space-y-4">
                     <div className="flex items-center gap-2">
                       <KeyRound className="w-4 h-4 text-[#889028]" />
                       <h2 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
-                        Admin-Passwort ändern
+                        Eigenes Passwort ändern
                       </h2>
                     </div>
                     <form onSubmit={handlePasswordChange} className="space-y-3">
@@ -3087,6 +3468,85 @@ export default function AdminPage() {
             </>
           )}
         </main>
+
+        {/* Confirmation Popup Modal (Delete / Logout) */}
+        {confirmModal && (
+          <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div className="bg-white border border-[#A09048]/50 max-w-md w-full p-6 space-y-4 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
+                  {confirmModal.title}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setConfirmModal(null)}
+                  className="p-1 bg-transparent border-0 text-[#585828] cursor-pointer"
+                  aria-label="Schließen"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="font-body text-sm text-[#585828] m-0 leading-relaxed">
+                {confirmModal.message}
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmModal(null)}
+                  className="px-4 py-2 bg-[#F4F2E6] border border-[#A09048]/40 text-[#384808] font-spartan font-bold text-xs uppercase cursor-pointer"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fn = confirmModal.onConfirm;
+                    setConfirmModal(null);
+                    fn?.();
+                  }}
+                  className={`px-4 py-2 font-spartan font-extrabold text-xs uppercase border-0 cursor-pointer ${
+                    confirmModal.variant === 'warning'
+                      ? 'bg-[#384808] hover:bg-[#A09048] text-white hover:text-[#172002]'
+                      : 'bg-red-700 hover:bg-red-800 text-white'
+                  }`}
+                >
+                  {confirmModal.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Toast Notifications (Bottom-Right) */}
+        {toasts.length > 0 && (
+          <div className="fixed bottom-5 right-5 z-[80] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+            {toasts.map((t) => (
+              <div
+                key={t.id}
+                className={`pointer-events-auto flex items-start justify-between gap-3 px-4 py-3 shadow-2xl border text-xs font-spartan font-bold uppercase tracking-wider ${
+                  t.type === 'error'
+                    ? 'bg-red-700 border-red-900 text-white'
+                    : t.type === 'info'
+                    ? 'bg-[#172002] border-[#A09048] text-[#F4F2E6]'
+                    : 'bg-[#384808] border-[#A09048] text-white'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0 text-[#A09048]" />
+                  <span>{t.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+                  className="p-0.5 bg-transparent border-0 text-white/80 hover:text-white cursor-pointer shrink-0"
+                  aria-label="Toast schließen"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </MotionConfig>
   );
