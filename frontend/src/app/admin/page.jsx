@@ -638,7 +638,7 @@ export default function AdminPage() {
                         }
                       `}</style>
                       {[
-                        { id: 'hero', label: 'Hero', el: <HeroSection />, edit: 'hero' },
+                        { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
                         { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
                         { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },

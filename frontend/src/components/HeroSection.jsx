@@ -7,6 +7,7 @@ import { useSiteContent } from '@/components/SiteContentProvider';
 import { scrollToElement } from '@/lib/scrollTo';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { resolveMediaUrl } from '@/lib/api';
 
 const bentoTiles = {
   leftTop: { src: '/images/fleet-einzelbetten-1.webp', alt: 'Dog-Camper Wohnmobil an der Küste' },
@@ -56,7 +57,7 @@ function HeroActions() {
   );
 }
 
-export function HeroSection() {
+export function HeroSection({ adminPreview = false }) {
   const siteContent = useSiteContent();
   const { hero } = siteContent;
   const sectionRef = useRef(null);
@@ -87,6 +88,76 @@ export function HeroSection() {
   const gridScale = useTransform(scrollYProgress, [0.05, 0.82], [1.28, 1]);
 
 
+
+  if (adminPreview) {
+    return (
+      <section
+        id="top"
+        className="relative h-[88svh] min-h-[600px] w-full overflow-hidden flex items-center justify-center bg-[#172002]"
+      >
+        {/* Final 3-column bento grid state (static, no scroll animation) */}
+        <div className="absolute inset-0 z-0 flex items-center justify-center p-4 pointer-events-none">
+          <div className="w-full h-full grid grid-cols-1 md:grid-cols-[1fr_50vw_1fr] gap-4">
+            <div className="hidden md:grid grid-rows-[minmax(0,0.85fr)_minmax(0,1.35fr)] gap-4 h-full min-h-0">
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.leftTop.src} alt={bentoTiles.leftTop.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.leftBottom.src} alt={bentoTiles.leftBottom.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+            </div>
+
+            <div className="grid grid-rows-[minmax(0,1fr)_50svh_minmax(0,1fr)] gap-4 h-full min-h-0">
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.centerTop.src} alt={bentoTiles.centerTop.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+              <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#172002]">
+                <img
+                  src={resolveMediaUrl(hero.posterSrc)}
+                  alt="Dog-Camper Wohnmobil in der Natur"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.centerBottom.src} alt={bentoTiles.centerBottom.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+            </div>
+
+            <div className="hidden md:grid grid-rows-[minmax(0,1.35fr)_minmax(0,0.85fr)] gap-4 h-full min-h-0">
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.rightTop.src} alt={bentoTiles.rightTop.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+              <div className="relative min-h-0 overflow-hidden bg-[#243005]">
+                <img src={bentoTiles.rightBottom.src} alt={bentoTiles.rightBottom.alt} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#172002]/45" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Centered headline & actions */}
+        <div className="relative z-10 text-center px-6 max-w-4xl">
+          <h1 className="font-spartan font-extrabold uppercase text-white text-[2.4rem] xs:text-5xl sm:text-7xl leading-[0.94] drop-shadow-[0_6px_30px_rgba(0,0,0,0.6)]">
+            {hero.headlineLine1}
+            <br />
+            {hero.headlineLine2}
+          </h1>
+          <p className="mt-5 font-spartan font-bold uppercase tracking-[0.12em] text-xs sm:text-sm text-[#F4F2E6]/90 max-w-2xl mx-auto">
+            {hero.subheadline}
+          </p>
+          <div className="mt-7">
+            <HeroActions />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (prefersReducedMotion) {
     return (
