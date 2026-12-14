@@ -17,6 +17,7 @@ const ICONS_BY_NAME = {
   paw: PawPrint,
 };
 import { EASE_CINE } from '@/components/motion/Cinematic';
+import { resolveMediaUrl } from '@/lib/api';
 
 export function SubpageHeader({
   badge,
@@ -27,6 +28,7 @@ export function SubpageHeader({
   currentLabel,
   bgImage = '/images/hero-poster.webp',
   quickLinks = [],
+  adminPreview = false,
 }) {
   const reduced = useReducedMotion();
   const ResolvedIcon = Icon || (iconName ? ICONS_BY_NAME[iconName] : null);
@@ -34,12 +36,14 @@ export function SubpageHeader({
   return (
     <section
       id="top"
-      className="relative bg-[#172002] text-white pt-32 sm:pt-36 pb-14 sm:pb-16 border-b border-[#A09048]/35 overflow-hidden cine-grain cine-grain-light"
+      className={`relative bg-[#172002] text-white ${
+        adminPreview ? 'pt-12 sm:pt-14' : 'pt-32 sm:pt-36'
+      } pb-14 sm:pb-16 border-b border-[#A09048]/35 overflow-hidden cine-grain cine-grain-light`}
     >
       {bgImage && (
         <>
           <img
-            src={bgImage}
+            src={resolveMediaUrl(bgImage)}
             alt=""
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-45"

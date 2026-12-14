@@ -330,6 +330,42 @@ export function mergeSiteData(cms) {
             })
         : staticContent.fleet.vehicles.filter((v) => !hiddenIds.has(v.id))),
     },
+    pages: {
+      preise: {
+        title: pick(texts.preiseHeroTitle, 'Preise & Mietbedingungen'),
+        subtitle: pick(
+          texts.preiseHeroSubtitle,
+          'Ein Preis, volle Planungssicherheit: Ganzjährige Festpreise in allen vier Saisonzeiträumen — ohne versteckte Haustiergebühren.',
+        ),
+        image: pick(texts.preiseHeroImage, '/images/fleet-einzelbetten-1.webp'),
+        seasonsTag: pick(texts.preiseSeasonsTag, 'Ganzjährige Festpreise'),
+        seasonsHeadline: pick(texts.preiseSeasonsHeadline, 'Saisonzeiträume & Tagespreise'),
+      },
+      fleet: {
+        title: pick(texts.fleetPageTitle, 'Unsere Dog-Camper im Detail'),
+        subtitle: pick(
+          texts.fleetPageSubtitle,
+          'Entdeckt alle fünf Fahrzeuge mit vollständiger Ausstattung, Grundrissen, Innenraumfotos, Hundeausstattung und direkter Verfügbarkeitsprüfung.',
+        ),
+        image: pick(texts.fleetPageImage, '/images/fleet-crossover.webp'),
+      },
+      calendar: {
+        badge: pick(texts.calHeroBadge, 'Verfügbarkeit'),
+        title: pick(texts.calHeroTitle, 'Verfügbarkeitskalender aller Fahrzeuge'),
+        subtitle: pick(
+          texts.calHeroSubtitle,
+          'Prüft freie Reisezeiträume in der Gesamtübersicht oder direkt im Kalender Eures gewünschten Dog-Campers — Hunde reisen bei uns immer kostenlos mit.',
+        ),
+        image: pick(texts.calHeroImage, '/images/fleet-einzelbetten-1.webp'),
+        overviewTag: pick(texts.calOverviewTag, 'Live-Suche'),
+        overviewHeadline: pick(
+          texts.calOverviewHeadline,
+          'Gesamtübersicht Verfügbarkeit Dog-Camper',
+        ),
+        singleTag: pick(texts.calSingleTag, 'Einzelkalender'),
+        singleHeadline: pick(texts.calSingleHeadline, 'Fahrzeug direkt auswählen'),
+      },
+    },
   };
 
   const vehiclePages = (cmsVehicles.length ? cmsVehicles : vehiclePagesData).filter(
@@ -339,7 +375,10 @@ export function mergeSiteData(cms) {
   const pricing = {
     ...pricingPageData,
     ...(cms.pricing || {}),
-    conditions: pricingPageData.conditions,
+    conditions:
+      Array.isArray(cms.pricing?.conditions) && cms.pricing.conditions.length
+        ? cms.pricing.conditions
+        : pricingPageData.conditions,
   };
 
   return { content, vehiclePages, pricing };

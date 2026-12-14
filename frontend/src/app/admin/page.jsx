@@ -32,6 +32,7 @@ import {
 import { getApiBase, resolveMediaUrl } from '@/lib/api';
 import { mergeSiteData } from '@/lib/mergeSiteData';
 import { siteContent as staticContent } from '@/data/content';
+import { pricingPageData } from '@/data/pages';
 import { SiteContentProvider } from '@/components/SiteContentProvider';
 import { HeroSection } from '@/components/HeroSection';
 import { PhilosophySection } from '@/components/PhilosophySection';
@@ -42,6 +43,9 @@ import { AddonsSection } from '@/components/AddonsSection';
 import { PodcastSection } from '@/components/PodcastSection';
 import { TestimonialsSection } from '@/components/TestimonialsSection';
 import { FooterCurtainStage } from '@/components/FooterCurtainStage';
+import { PreiseSections } from '@/components/pages/PreiseSections';
+import { FahrzeugvorstellungSections } from '@/components/pages/FahrzeugvorstellungSections';
+import { VerfuegbarkeitSections } from '@/components/pages/VerfuegbarkeitSections';
 
 const SECTION_EDITORS = {
   hero: {
@@ -189,6 +193,60 @@ const SECTION_EDITORS = {
       { key: 'instagramUrl', label: 'Instagram-Link', type: 'text' },
     ],
   },
+  preise_header: {
+    label: 'Preise: Kopfbereich',
+    fields: [
+      { key: 'preiseHeroTitle', label: 'Titel', type: 'text' },
+      { key: 'preiseHeroSubtitle', label: 'Untertitel', type: 'textarea' },
+      { key: 'preiseHeroImage', label: 'Hintergrundbild', type: 'image' },
+    ],
+  },
+  preise_rates: {
+    label: 'Preise: Saisonzeiträume & Tagespreise',
+    fields: [
+      { key: 'preiseSeasonsTag', label: 'Badge', type: 'text' },
+      { key: 'preiseSeasonsHeadline', label: 'Überschrift', type: 'text' },
+    ],
+  },
+  preise_fees: {
+    label: 'Preise: Pauschalen, Kaution & Freikilometer',
+    fields: [],
+  },
+  preise_protection: {
+    label: 'Preise: Urlaubsschutzbrief & ERGO',
+    fields: [],
+  },
+  preise_conditions: {
+    label: 'Preise: Mietbedingungen im Detail',
+    fields: [],
+  },
+  fleetpage_header: {
+    label: 'Fahrzeugvorstellung: Kopfbereich',
+    fields: [
+      { key: 'fleetPageTitle', label: 'Titel', type: 'text' },
+      { key: 'fleetPageSubtitle', label: 'Untertitel', type: 'textarea' },
+      { key: 'fleetPageImage', label: 'Hintergrundbild', type: 'image' },
+    ],
+  },
+  cal_header: {
+    label: 'Verfügbarkeitskalender: Kopfbereich',
+    fields: [
+      { key: 'calHeroBadge', label: 'Badge', type: 'text' },
+      { key: 'calHeroTitle', label: 'Titel', type: 'text' },
+      { key: 'calHeroSubtitle', label: 'Untertitel', type: 'textarea' },
+      { key: 'calHeroImage', label: 'Hintergrundbild', type: 'image' },
+    ],
+  },
+  cal_overview: {
+    label: 'Verfügbarkeitskalender: Gesamtübersicht',
+    fields: [
+      { key: 'calOverviewTag', label: 'Badge', type: 'text' },
+      { key: 'calOverviewHeadline', label: 'Überschrift', type: 'text' },
+      { key: 'availabilityWidgetUrl', label: 'Smarlps Gesamtübersicht Iframe-URL', type: 'text' },
+      { key: 'calSingleTag', label: 'Einzelkalender Badge', type: 'text' },
+      { key: 'calSingleHeadline', label: 'Einzelkalender Überschrift', type: 'text' },
+    ],
+  },
 };
 
 function slugPreview(str) {
@@ -238,6 +296,7 @@ export default function AdminPage() {
   const [overview, setOverview] = useState(null);
   const [uploads, setUploads] = useState([]);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [activePage, setActivePage] = useState('home');
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -623,6 +682,22 @@ export default function AdminPage() {
       contactZipCity: content.company?.zipCity,
       facebookUrl: content.company?.facebookUrl,
       instagramUrl: content.company?.instagramUrl,
+      preiseHeroTitle: content.pages?.preise?.title,
+      preiseHeroSubtitle: content.pages?.preise?.subtitle,
+      preiseHeroImage: content.pages?.preise?.image,
+      preiseSeasonsTag: content.pages?.preise?.seasonsTag,
+      preiseSeasonsHeadline: content.pages?.preise?.seasonsHeadline,
+      fleetPageTitle: content.pages?.fleet?.title,
+      fleetPageSubtitle: content.pages?.fleet?.subtitle,
+      fleetPageImage: content.pages?.fleet?.image,
+      calHeroBadge: content.pages?.calendar?.badge,
+      calHeroTitle: content.pages?.calendar?.title,
+      calHeroSubtitle: content.pages?.calendar?.subtitle,
+      calHeroImage: content.pages?.calendar?.image,
+      calOverviewTag: content.pages?.calendar?.overviewTag,
+      calOverviewHeadline: content.pages?.calendar?.overviewHeadline,
+      calSingleTag: content.pages?.calendar?.singleTag,
+      calSingleHeadline: content.pages?.calendar?.singleHeadline,
     };
     return fallbacks[key] ?? '';
   };
@@ -810,15 +885,49 @@ export default function AdminPage() {
               {activeTab === 'texts' && (
                 <div className="space-y-4">
                   <div className="bg-white border border-[#A09048]/35 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs sm:text-sm font-body text-[#585828]">
-                      Klicke bei einer Sektion auf <strong className="text-[#384808]">Bearbeiten</strong>, um Texte live zu ändern. Danach oben auf <strong className="text-[#384808]">Alles speichern</strong> klicken.
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[
+                        { id: 'home', label: 'Startseite (/)', href: '/' },
+                        { id: 'preise', label: 'Preise (/preise)', href: '/preise' },
+                        {
+                          id: 'fahrzeugvorstellung',
+                          label: 'Fahrzeugvorstellung',
+                          href: '/fahrzeugvorstellung',
+                        },
+                        {
+                          id: 'verfuegbarkeit',
+                          label: 'Verfügbarkeitskalender',
+                          href: '/verfuegbarkeitskalender',
+                        },
+                      ].map((pg) => (
+                        <button
+                          key={pg.id}
+                          type="button"
+                          onClick={() => setActivePage(pg.id)}
+                          className={`px-3.5 py-1.5 font-spartan font-extrabold text-xs uppercase tracking-wider border cursor-pointer transition-colors ${
+                            activePage === pg.id
+                              ? 'bg-[#384808] border-[#384808] text-white'
+                              : 'bg-[#F4F2E6] border-[#A09048]/35 text-[#384808] hover:bg-[#A09048]/25'
+                          }`}
+                        >
+                          {pg.label}
+                        </button>
+                      ))}
                     </div>
                     <Link
-                      href="/"
+                      href={
+                        activePage === 'preise'
+                          ? '/preise'
+                          : activePage === 'fahrzeugvorstellung'
+                          ? '/fahrzeugvorstellung'
+                          : activePage === 'verfuegbarkeit'
+                          ? '/verfuegbarkeitskalender'
+                          : '/'
+                      }
                       target="_blank"
                       className="text-xs font-spartan font-bold uppercase text-[#889028] hover:text-[#384808] no-underline"
                     >
-                      Live-Website öffnen ↗
+                      Live-Seite öffnen ↗
                     </Link>
                   </div>
 
@@ -837,49 +946,77 @@ export default function AdminPage() {
                           clip-path: none !important;
                         }
                       `}</style>
-                      {[
-                        { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
-                        {
-                          id: 'philosophy',
-                          label: 'Willkommen & Abverkauf',
-                          el: (
-                            <PhilosophySection
-                              adminPreview
-                              onEditPart={(partId) => setEditingSectionId(partId)}
-                            />
-                          ),
-                          edit: null,
-                        },
-                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview />, edit: 'fleet' },
-                        { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection />, edit: 'availability' },
-                        { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
-                        { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
-                        { id: 'podcast', label: 'Podcast', el: <PodcastSection adminPreview />, edit: 'podcast' },
-                        { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
-                        { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
-                      ].map((sec) => (
-                        <div key={sec.id} className="relative border-b border-[#A09048]/20">
-                          {(sec.edit || sec.tab) && (
-                            <div className="absolute top-4 right-4 z-30">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  sec.edit
-                                    ? setEditingSectionId(sec.edit)
-                                    : setActiveTab(sec.tab)
-                                }
-                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#242E05]/95 hover:bg-[#384808] text-white border border-[#A09048] shadow-2xl backdrop-blur-md font-spartan font-extrabold text-xs uppercase tracking-wider transition-all hover:scale-105 cursor-pointer"
-                              >
-                                <span className="w-5 h-5 rounded-full bg-[#889028] text-white flex items-center justify-center shrink-0">
-                                  <FileEdit className="w-3 h-3" />
-                                </span>
-                                <span>{sec.label} bearbeiten</span>
-                              </button>
-                            </div>
-                          )}
-                          <div className="pointer-events-none select-none">{sec.el}</div>
+                      {activePage === 'home' &&
+                        [
+                          { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
+                          {
+                            id: 'philosophy',
+                            label: 'Willkommen & Abverkauf',
+                            el: (
+                              <PhilosophySection
+                                adminPreview
+                                onEditPart={(partId) => setEditingSectionId(partId)}
+                              />
+                            ),
+                            edit: null,
+                          },
+                          { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview />, edit: 'fleet' },
+                          { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection />, edit: 'availability' },
+                          { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
+                          { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
+                          { id: 'podcast', label: 'Podcast', el: <PodcastSection adminPreview />, edit: 'podcast' },
+                          { id: 'reviews', label: 'Kundenstimmen', el: <TestimonialsSection />, edit: 'testimonials' },
+                          { id: 'footer', label: 'Partner & Kontakt', el: <FooterCurtainStage />, edit: 'contact' },
+                        ].map((sec) => (
+                          <div key={sec.id} className="relative border-b border-[#A09048]/20">
+                            {(sec.edit || sec.tab) && (
+                              <div className="absolute top-4 right-4 z-30">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    sec.edit
+                                      ? setEditingSectionId(sec.edit)
+                                      : setActiveTab(sec.tab)
+                                  }
+                                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#242E05]/95 hover:bg-[#384808] text-white border border-[#A09048] shadow-2xl backdrop-blur-md font-spartan font-extrabold text-xs uppercase tracking-wider transition-all hover:scale-105 cursor-pointer"
+                                >
+                                  <span className="w-5 h-5 rounded-full bg-[#889028] text-white flex items-center justify-center shrink-0">
+                                    <FileEdit className="w-3 h-3" />
+                                  </span>
+                                  <span>{sec.label} bearbeiten</span>
+                                </button>
+                              </div>
+                            )}
+                            <div className="pointer-events-none select-none">{sec.el}</div>
+                          </div>
+                        ))}
+
+                      {activePage === 'preise' && (
+                        <div className="pointer-events-none select-none">
+                          <PreiseSections
+                            adminPreview
+                            onEditSection={(secId) => setEditingSectionId(secId)}
+                          />
                         </div>
-                      ))}
+                      )}
+
+                      {activePage === 'fahrzeugvorstellung' && (
+                        <div className="pointer-events-none select-none">
+                          <FahrzeugvorstellungSections
+                            adminPreview
+                            onEditSection={(secId) => setEditingSectionId(secId)}
+                          />
+                        </div>
+                      )}
+
+                      {activePage === 'verfuegbarkeit' && (
+                        <div className="pointer-events-none select-none">
+                          <VerfuegbarkeitSections
+                            adminPreview
+                            onEditSection={(secId) => setEditingSectionId(secId)}
+                          />
+                        </div>
+                      )}
                     </div>
                   </SiteContentProvider>
 
@@ -2086,6 +2223,272 @@ export default function AdminPage() {
                                 ))}
                               </div>
                             )}
+
+                            {/* Inline Preise: Saisonpreise & Tagespreise */}
+                            {editingSectionId === 'preise_rates' && (() => {
+                              const pricing = cms.pricing || {};
+                              const rates = pricing.vehicleRates || pricingPageData.vehicleRates;
+                              const seasons = pricing.seasons || pricingPageData.seasons;
+                              const updatePricing = (patch) =>
+                                setCms({ ...cms, pricing: { ...pricing, ...patch } });
+                              return (
+                                <div className="space-y-5 pt-3 border-t border-[#F4F2E6]">
+                                  <div className="space-y-3">
+                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                      Fahrzeugpreise pro Tag ({rates.length})
+                                    </span>
+                                    {rates.map((r, i) => (
+                                      <div key={i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <input
+                                            type="text"
+                                            value={r.name || ''}
+                                            placeholder="Fahrzeug"
+                                            onChange={(e) => {
+                                              const next = [...rates];
+                                              next[i] = { ...r, name: e.target.value };
+                                              updatePricing({ vehicleRates: next });
+                                            }}
+                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={r.price || ''}
+                                            placeholder="Preis"
+                                            onChange={(e) => {
+                                              const next = [...rates];
+                                              next[i] = { ...r, price: e.target.value };
+                                              updatePricing({ vehicleRates: next });
+                                            }}
+                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                          />
+                                        </div>
+                                        <input
+                                          type="text"
+                                          value={r.note || ''}
+                                          placeholder="Hinweis"
+                                          onChange={(e) => {
+                                            const next = [...rates];
+                                            next[i] = { ...r, note: e.target.value };
+                                            updatePricing({ vehicleRates: next });
+                                          }}
+                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+
+                                  <div className="space-y-3 pt-3 border-t border-[#F4F2E6]">
+                                    <span className="block font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                      Saisonzeiträume ({seasons.length})
+                                    </span>
+                                    {seasons.map((s, i) => (
+                                      <div key={s.id || i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                        <div className="grid grid-cols-2 gap-2">
+                                          <input
+                                            type="text"
+                                            value={s.label || ''}
+                                            placeholder="Saison"
+                                            onChange={(e) => {
+                                              const next = [...seasons];
+                                              next[i] = { ...s, label: e.target.value };
+                                              updatePricing({ seasons: next });
+                                            }}
+                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={s.period || ''}
+                                            placeholder="Zeitraum"
+                                            onChange={(e) => {
+                                              const next = [...seasons];
+                                              next[i] = { ...s, period: e.target.value };
+                                              updatePricing({ seasons: next });
+                                            }}
+                                            className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                          />
+                                        </div>
+                                        <input
+                                          type="text"
+                                          value={s.headline || ''}
+                                          placeholder="Überschrift"
+                                          onChange={(e) => {
+                                            const next = [...seasons];
+                                            next[i] = { ...s, headline: e.target.value };
+                                            updatePricing({ seasons: next });
+                                          }}
+                                          className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                        />
+                                        <textarea
+                                          rows={2}
+                                          value={s.desc || ''}
+                                          onChange={(e) => {
+                                            const next = [...seasons];
+                                            next[i] = { ...s, desc: e.target.value };
+                                            updatePricing({ seasons: next });
+                                          }}
+                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })()}
+
+                            {/* Inline Preise: Pauschalen & Kaution */}
+                            {editingSectionId === 'preise_fees' && (() => {
+                              const pricing = cms.pricing || {};
+                              const fees = pricing.fees || pricingPageData.fees;
+                              const updateFee = (i, patch) => {
+                                const next = [...fees];
+                                next[i] = { ...fees[i], ...patch };
+                                setCms({ ...cms, pricing: { ...pricing, fees: next } });
+                              };
+                              return (
+                                <div className="space-y-3">
+                                  {fees.map((fee, i) => (
+                                    <div key={fee.id || i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <input
+                                          type="text"
+                                          value={fee.title || ''}
+                                          placeholder="Titel"
+                                          onChange={(e) => updateFee(i, { title: e.target.value })}
+                                          className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={fee.price || ''}
+                                          placeholder="Betrag"
+                                          onChange={(e) => updateFee(i, { price: e.target.value })}
+                                          className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                        />
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={fee.subPrice || ''}
+                                        placeholder="Untertitel"
+                                        onChange={(e) => updateFee(i, { subPrice: e.target.value })}
+                                        className="w-full h-8 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <textarea
+                                        rows={2}
+                                        value={fee.desc || ''}
+                                        onChange={(e) => updateFee(i, { desc: e.target.value })}
+                                        className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+
+                            {/* Inline Preise: Urlaubsschutzbrief */}
+                            {editingSectionId === 'preise_protection' && (() => {
+                              const pricing = cms.pricing || {};
+                              const prot = pricing.protection || pricingPageData.protection;
+                              const updateProt = (patch) =>
+                                setCms({
+                                  ...cms,
+                                  pricing: { ...pricing, protection: { ...prot, ...patch } },
+                                });
+                              return (
+                                <div className="space-y-3">
+                                  <input
+                                    type="text"
+                                    value={prot.badge || ''}
+                                    placeholder="Badge"
+                                    onChange={(e) => updateProt({ badge: e.target.value })}
+                                    className="w-full h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-bold"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={prot.title || ''}
+                                    placeholder="Titel"
+                                    onChange={(e) => updateProt({ title: e.target.value })}
+                                    className="w-full h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-bold"
+                                  />
+                                  <textarea
+                                    rows={3}
+                                    value={prot.intro || ''}
+                                    onChange={(e) => updateProt({ intro: e.target.value })}
+                                    className="w-full p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
+                                  />
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <input
+                                      type="text"
+                                      value={prot.priceNote || ''}
+                                      placeholder="Preis-Hinweis"
+                                      onChange={(e) => updateProt({ priceNote: e.target.value })}
+                                      className="h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
+                                    />
+                                    <input
+                                      type="url"
+                                      value={prot.ergoUrl || ''}
+                                      placeholder="ERGO Link"
+                                      onChange={(e) => updateProt({ ergoUrl: e.target.value })}
+                                      className="h-9 px-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-[11px] font-mono"
+                                    />
+                                  </div>
+                                  <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828]">
+                                    Leistungen (1 Punkt pro Zeile)
+                                  </label>
+                                  <textarea
+                                    rows={5}
+                                    value={(prot.benefits || []).join('\n')}
+                                    onChange={(e) =>
+                                      updateProt({
+                                        benefits: e.target.value
+                                          .split('\n')
+                                          .map((s) => s.trim())
+                                          .filter(Boolean),
+                                      })
+                                    }
+                                    className="w-full p-2.5 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs"
+                                  />
+                                </div>
+                              );
+                            })()}
+
+                            {/* Inline Preise: Mietbedingungen */}
+                            {editingSectionId === 'preise_conditions' && (() => {
+                              const pricing = cms.pricing || {};
+                              const conds = pricing.conditions || pricingPageData.conditions;
+                              const updateCond = (i, patch) => {
+                                const next = [...conds];
+                                next[i] = { ...conds[i], ...patch };
+                                setCms({ ...cms, pricing: { ...pricing, conditions: next } });
+                              };
+                              return (
+                                <div className="space-y-3">
+                                  {conds.map((c, i) => (
+                                    <div key={c.id || i} className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2">
+                                      <input
+                                        type="text"
+                                        value={c.title || ''}
+                                        placeholder="Titel"
+                                        onChange={(e) => updateCond(i, { title: e.target.value })}
+                                        className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                      />
+                                      <textarea
+                                        rows={4}
+                                        value={(c.paragraphs || []).join('\n')}
+                                        onChange={(e) =>
+                                          updateCond(i, {
+                                            paragraphs: e.target.value
+                                              .split('\n')
+                                              .map((s) => s.trim())
+                                              .filter(Boolean),
+                                          })
+                                        }
+                                        className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              );
+                            })()}
                           </div>
                         </div>
 
