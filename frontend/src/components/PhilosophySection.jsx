@@ -72,7 +72,7 @@ const sixPoints = [
 export function PhilosophySection() {
   const reduced = useReducedMotion();
   const isDesktop = useIsDesktop();
-  const { welcome } = useSiteContent();
+  const { welcome, resale } = useSiteContent();
 
   // Sequence 1 refs & scroll-scrubbed parallax
   const seq1Ref = useRef(null);
@@ -505,7 +505,7 @@ export function PhilosophySection() {
             >
               <motion.img
                 style={{ scale: scrub(stationScale) }}
-                src={resolveMediaUrl(resale.image || '/images/live/station.webp')}
+                src={resolveMediaUrl(resale?.image || '/images/live/station.webp')}
                 alt="Dog-Camper-Station in Niederkrüchten"
                 className="absolute inset-0 w-full h-full object-cover will-change-transform transition-transform duration-700 group-hover:scale-105"
               />
