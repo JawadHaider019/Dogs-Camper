@@ -1671,6 +1671,8 @@ export default function AdminPage() {
                                     setCms({ ...cms, vehicles: updated });
                                   };
                                   const valName = v.name ?? v.title ?? baseFleet.name ?? '';
+                                  const valShortTitle = v.shortTitle ?? baseFleet.shortTab ?? '';
+                                  const valMinDays = v.minDays ?? 'ab 7 Tage';
                                   const valSubtitle = v.subtitle ?? baseFleet.subtitle ?? '';
                                   const valBadge = v.badge ?? baseFleet.badge ?? '';
                                   const valPriceNote = v.priceNote ?? baseFleet.priceNote ?? 'Ganzjähriger Festpreis';
@@ -1993,6 +1995,31 @@ export default function AdminPage() {
                                       />
                                     </div>
 
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Kurzname (Quick-Link / Tab)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valShortTitle}
+                                          onChange={(e) => updateV({ shortTitle: e.target.value, shortTab: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs font-bold"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Mindestmietdauer
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={valMinDays}
+                                          onChange={(e) => updateV({ minDays: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
                                     <div>
                                       <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
                                         Hauptbild URL / Upload
@@ -2024,6 +2051,126 @@ export default function AdminPage() {
                                             }}
                                           />
                                         </label>
+                                      </div>
+                                    </div>
+
+                                    <div className="pt-2 border-t border-[#A09048]/25 space-y-2">
+                                      <span className="block font-spartan font-extrabold text-[10px] uppercase tracking-wider text-[#889028]">
+                                        Detailseite &amp; Kalender
+                                      </span>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Detailseite Intro-Überschrift
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={v.introHeading || ''}
+                                          onChange={(e) => updateV({ introHeading: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Detailseite Intro-Text
+                                        </label>
+                                        <textarea
+                                          rows={2}
+                                          value={v.introText || ''}
+                                          onChange={(e) => updateV({ introText: e.target.value })}
+                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Kalender-Kurzbeschreibung
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={v.calendarSummary || ''}
+                                          onChange={(e) => updateV({ calendarSummary: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Ausstattung &amp; Kerndaten (1 Punkt pro Zeile)
+                                        </label>
+                                        <textarea
+                                          rows={3}
+                                          value={(v.coreSpecs || []).join('\n')}
+                                          onChange={(e) =>
+                                            updateV({
+                                              coreSpecs: e.target.value
+                                                .split('\n')
+                                                .map((s) => s.trim())
+                                                .filter(Boolean),
+                                            })
+                                          }
+                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Hundeausstattung (1 Punkt pro Zeile)
+                                        </label>
+                                        <textarea
+                                          rows={3}
+                                          value={(v.dogEquipment || []).join('\n')}
+                                          onChange={(e) =>
+                                            updateV({
+                                              dogEquipment: e.target.value
+                                                .split('\n')
+                                                .map((s) => s.trim())
+                                                .filter(Boolean),
+                                            })
+                                          }
+                                          className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Wichtiger Hinweis (optional)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={v.importantNote || ''}
+                                          onChange={(e) => updateV({ importantNote: e.target.value })}
+                                          className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-spartan font-bold uppercase text-[#585828] mb-0.5">
+                                          Galerie-Bilder (1 URL pro Zeile)
+                                        </label>
+                                        <div className="flex gap-2">
+                                          <textarea
+                                            rows={3}
+                                            value={(v.images || []).join('\n')}
+                                            onChange={(e) => {
+                                              const imgs = e.target.value
+                                                .split('\n')
+                                                .map((s) => s.trim())
+                                                .filter(Boolean);
+                                              updateV({ images: imgs, image: imgs[0] || v.image });
+                                            }}
+                                            className="flex-1 p-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                          />
+                                          <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer self-start py-2 shrink-0">
+                                            <Upload className="w-3 h-3" />
+                                            <span>+ Foto</span>
+                                            <input
+                                              type="file"
+                                              accept="image/*"
+                                              className="hidden"
+                                              onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                uploadImageFile(f, (url) => {
+                                                  updateV({ images: [...(v.images || []), url] });
+                                                });
+                                              }}
+                                            />
+                                          </label>
+                                        </div>
                                       </div>
                                     </div>
                                   </div>
