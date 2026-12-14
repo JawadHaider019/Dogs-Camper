@@ -463,6 +463,68 @@ export default function AdminPage() {
     );
   }
 
+  const mergedPreview = cms ? mergeSiteData(cms) : null;
+
+  const getFieldValue = (key) => {
+    if (cms?.texts && cms.texts[key] !== undefined && cms.texts[key] !== '') {
+      return cms.texts[key];
+    }
+    if (!mergedPreview) return '';
+    const { content } = mergedPreview;
+    const fallbacks = {
+      heroHeadlineLine1: content.hero?.headlineLine1,
+      heroHeadlineLine2: content.hero?.headlineLine2,
+      heroSubheadline: content.hero?.subheadline,
+      heroPrimaryCtaLabel: content.hero?.primaryCtaLabel,
+      heroPrimaryCtaHref: content.hero?.primaryCtaHref,
+      heroSecondaryCtaLabel: content.hero?.secondaryCtaLabel,
+      heroSecondaryCtaHref: content.hero?.secondaryCtaHref,
+      heroPoster: content.hero?.posterSrc,
+      bentoLeftTop: content.hero?.bentoTiles?.leftTop,
+      bentoLeftBottom: content.hero?.bentoTiles?.leftBottom,
+      bentoCenterTop: content.hero?.bentoTiles?.centerTop,
+      bentoCenterBottom: content.hero?.bentoTiles?.centerBottom,
+      bentoRightTop: content.hero?.bentoTiles?.rightTop,
+      bentoRightBottom: content.hero?.bentoTiles?.rightBottom,
+      welcomeTag: content.welcome?.tag,
+      welcomeSubheadline: content.welcome?.subheadline,
+      welcomeHeadline: content.welcome?.headline,
+      welcomeP1: content.welcome?.p1,
+      welcomeP2: content.welcome?.p2,
+      verkaufImage: content.welcome?.verkaufImage,
+      fellnasenImage: content.welcome?.fellnasenImage,
+      actionCrossImage: content.welcome?.actionCrossImage,
+      neu2027Text: content.welcome?.neu2027Text,
+      crossoverImage: content.welcome?.crossoverImage,
+      crossover2027Text: content.welcome?.crossover2027Text,
+      abverkaufHeadline: content.resale?.headline,
+      abverkaufDesc: content.resale?.desc,
+      stationImage: content.resale?.image,
+      availabilityTag: content.availability?.tag,
+      availabilityHeadline: content.availability?.headline,
+      availabilityWidgetUrl: content.availability?.widgetUrl,
+      availabilityCtaLabel: content.availability?.ctaLabel,
+      availabilityCtaHref: content.availability?.ctaHref,
+      aboutTag: content.aboutUs?.tag,
+      aboutHeadline: content.aboutUs?.headline,
+      aboutLead: content.aboutUs?.lead,
+      aboutImage: content.aboutUs?.image,
+      addonsTag: content.addons?.tag,
+      addonsHeadline: content.addons?.headline,
+      addonsSubheadline: content.addons?.subheadline,
+      podcastEmbedUrl: content.podcast?.embedUrl,
+      testimonialsTag: content.testimonials?.tag,
+      testimonialsHeadline: content.testimonials?.headline,
+      contactPhone: content.company?.phoneDisplay,
+      contactEmail: content.company?.email,
+      contactStreet: content.company?.street,
+      contactZipCity: content.company?.zipCity,
+      facebookUrl: content.company?.facebookUrl,
+      instagramUrl: content.company?.instagramUrl,
+    };
+    return fallbacks[key] ?? '';
+  };
+
   const tabs = [
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard },
     { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit },
@@ -731,80 +793,83 @@ export default function AdminPage() {
                           </div>
 
                           <div className="space-y-4">
-                            {SECTION_EDITORS[editingSectionId].fields.map((f) => (
-                              <div key={f.key}>
-                                <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1.5">
-                                  {f.label}
-                                </label>
-                                {f.type === 'image' ? (
-                                  <div className="space-y-2">
-                                    {cms.texts?.[f.key] && (
-                                      <img
-                                        src={resolveMediaUrl(cms.texts[f.key])}
-                                        alt={f.label}
-                                        className="w-full max-h-40 object-cover border border-[#A09048]/35 bg-[#F4F2E6]"
-                                      />
-                                    )}
-                                    <div className="flex gap-2">
-                                      <input
-                                        type="text"
-                                        value={cms.texts?.[f.key] || ''}
-                                        placeholder="/images/..."
-                                        onChange={(e) =>
-                                          setCms({
-                                            ...cms,
-                                            texts: { ...cms.texts, [f.key]: e.target.value },
-                                          })
-                                        }
-                                        className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-mono text-[#384808]"
-                                      />
-                                      <label className="inline-flex items-center gap-1.5 px-3 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer shrink-0">
-                                        <Upload className="w-3.5 h-3.5" />
-                                        <span>Upload</span>
-                                        <input
-                                          type="file"
-                                          accept="image/*"
-                                          className="hidden"
-                                          onChange={(e) => {
-                                            const file = e.target.files?.[0];
-                                            uploadImageFile(file, (url) => {
-                                              setCms((prev) => ({
-                                                ...prev,
-                                                texts: { ...prev.texts, [f.key]: url },
-                                              }));
-                                            });
-                                          }}
+                            {SECTION_EDITORS[editingSectionId].fields.map((f) => {
+                              const fieldVal = getFieldValue(f.key);
+                              return (
+                                <div key={f.key}>
+                                  <label className="block font-spartan font-bold text-xs uppercase tracking-wider text-[#384808] mb-1.5">
+                                    {f.label}
+                                  </label>
+                                  {f.type === 'image' ? (
+                                    <div className="space-y-2">
+                                      {fieldVal && (
+                                        <img
+                                          src={resolveMediaUrl(fieldVal)}
+                                          alt={f.label}
+                                          className="w-full max-h-40 object-cover border border-[#A09048]/35 bg-[#F4F2E6]"
                                         />
-                                      </label>
+                                      )}
+                                      <div className="flex gap-2">
+                                        <input
+                                          type="text"
+                                          value={fieldVal}
+                                          placeholder="/images/..."
+                                          onChange={(e) =>
+                                            setCms({
+                                              ...cms,
+                                              texts: { ...cms.texts, [f.key]: e.target.value },
+                                            })
+                                          }
+                                          className="flex-1 h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-xs font-mono text-[#384808]"
+                                        />
+                                        <label className="inline-flex items-center gap-1.5 px-3 bg-[#384808] text-white text-xs font-spartan font-bold uppercase cursor-pointer shrink-0">
+                                          <Upload className="w-3.5 h-3.5" />
+                                          <span>Upload</span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              uploadImageFile(file, (url) => {
+                                                setCms((prev) => ({
+                                                  ...prev,
+                                                  texts: { ...prev.texts, [f.key]: url },
+                                                }));
+                                              });
+                                            }}
+                                          />
+                                        </label>
+                                      </div>
                                     </div>
-                                  </div>
-                                ) : f.type === 'textarea' ? (
-                                  <textarea
-                                    rows={4}
-                                    value={cms.texts?.[f.key] || ''}
-                                    onChange={(e) =>
-                                      setCms({
-                                        ...cms,
-                                        texts: { ...cms.texts, [f.key]: e.target.value },
-                                      })
-                                    }
-                                    className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                                  />
-                                ) : (
-                                  <input
-                                    type="text"
-                                    value={cms.texts?.[f.key] || ''}
-                                    onChange={(e) =>
-                                      setCms({
-                                        ...cms,
-                                        texts: { ...cms.texts, [f.key]: e.target.value },
-                                      })
-                                    }
-                                    className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
-                                  />
-                                )}
-                              </div>
-                            ))}
+                                  ) : f.type === 'textarea' ? (
+                                    <textarea
+                                      rows={4}
+                                      value={fieldVal}
+                                      onChange={(e) =>
+                                        setCms({
+                                          ...cms,
+                                          texts: { ...cms.texts, [f.key]: e.target.value },
+                                        })
+                                      }
+                                      className="w-full p-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
+                                    />
+                                  ) : (
+                                    <input
+                                      type="text"
+                                      value={fieldVal}
+                                      onChange={(e) =>
+                                        setCms({
+                                          ...cms,
+                                          texts: { ...cms.texts, [f.key]: e.target.value },
+                                        })
+                                      }
+                                      className="w-full h-10 px-3 bg-[#F4F2E6]/45 border border-[#A09048]/40 text-sm font-body text-[#384808]"
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
 
                             {/* Inline Counters Editor inside Über uns Drawer */}
                             {editingSectionId === 'about' && (() => {
