@@ -232,6 +232,7 @@ export function FleetSection({ onSelectVehicle, adminPreview = false }) {
     return (
       <section
         id="flotte"
+        ref={sectionRef}
         className="relative bg-[#172002] text-white border-y border-[#A09048]/30 py-14 sm:py-16"
       >
         <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-10 space-y-6">

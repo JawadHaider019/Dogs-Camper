@@ -93,6 +93,7 @@ export function HeroSection({ adminPreview = false }) {
     return (
       <section
         id="top"
+        ref={sectionRef}
         className="relative h-[88svh] min-h-[600px] w-full overflow-hidden flex items-center justify-center bg-[#172002]"
       >
         {/* Final 3-column bento grid state (static, no scroll animation) */}
@@ -163,6 +164,7 @@ export function HeroSection({ adminPreview = false }) {
     return (
       <section
         id="top"
+        ref={sectionRef}
         className="relative min-h-[100svh] w-full flex items-center justify-center overflow-hidden bg-[#172002]"
       >
         <img
