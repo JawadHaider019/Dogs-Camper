@@ -39,7 +39,20 @@ function required(name, hint) {
 
 export const env = {
   isProd,
+  /**
+   * The port to listen on, and what to do when it is taken.
+   *
+   * PORT names the port to start from, 4000 by default. If it is taken, the
+   * server walks upward to the first free one instead of refusing to boot —
+   * a leftover process or a second instance no longer blocks a start.
+   *
+   * PORT_STRICT=true turns that off, for a host that assigns the port and
+   * routes traffic only there (Heroku, Railway, Render, a systemd socket):
+   * moving would make the service unreachable, so a clash must fail loudly.
+   */
   port: Number(process.env.PORT) || 4000,
+  portStrict: process.env.PORT_STRICT === 'true',
+  portSearchLimit: Number(process.env.PORT_SEARCH_LIMIT) || 20,
 
   databaseUrl: required(
     'DATABASE_URL',

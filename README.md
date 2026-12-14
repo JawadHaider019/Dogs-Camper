@@ -29,6 +29,22 @@ Split into two standalone applications:
    - `npm run create-admin -- admin@dog-camper.de NewSecurePassword123` — create or update an admin user
    - `npm run create-user -- blog@dog-camper.de NewSecurePassword123 editor` — create or update a Ratgeber-only login
 
+### Ports
+
+The backend starts at `PORT` (4000 by default) and, if that port is in use,
+takes the next free one — a leftover process no longer blocks a start. It logs
+the port it actually bound, and warns when that differs from the configured
+one, because the frontend reads the API address from `NEXT_PUBLIC_API_URL` /
+`API_URL` and will otherwise keep calling the old port.
+
+Set `PORT_STRICT=true` wherever the host assigns the port and routes traffic
+only there (Heroku, Railway, Render, a systemd socket); a clash then fails
+loudly instead of moving somewhere unreachable. `PORT_SEARCH_LIMIT` (20) caps
+how many ports are tried.
+
+The frontend takes its port from Next.js: `npm run start -- -p 3000`, or the
+`PORT` variable in its own environment.
+
 ### Roles
 
 Every login has a role:

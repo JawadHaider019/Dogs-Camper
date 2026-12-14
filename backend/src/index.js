@@ -610,15 +610,64 @@ app.get('/api/uploads/:filename', async (req, res) => {
 });
 
 // ---- Boot ----
-async function start() {
-  await runMigrations();
-  await ensureSeedData();
-  app.listen(env.port, () => {
-    console.log(`[backend] Dog-Camper API listening on http://localhost:${env.port}`);
+
+/**
+ * Listens on `port`, moving to the next one while the address is in use.
+ *
+ * Only EADDRINUSE is retried: any other listen error (EACCES on a privileged
+ * port, a bad host) is a real fault and is thrown rather than hidden behind a
+ * port that happens to work.
+ */
+function listen(port, attemptsLeft) {
+  return new Promise((resolve, reject) => {
+    const server = app.listen(port);
+
+    const onError = (err) => {
+      server.removeListener('listening', onListening);
+      if (err.code !== 'EADDRINUSE') return reject(err);
+      if (attemptsLeft <= 0) {
+        return reject(
+          new Error(
+            attemptsLeft === 0 && port === env.port
+              ? `Port ${port} is in use and PORT_STRICT=true. Free the port, or drop PORT_STRICT to let the server take the next free one.`
+              : `No free port found in ${env.port}–${port}. Free one up, raise PORT_SEARCH_LIMIT, or set PORT to a free port.`,
+          ),
+        );
+      }
+      console.warn(`[backend] Port ${port} is in use, trying ${port + 1}…`);
+      resolve(listen(port + 1, attemptsLeft - 1));
+    };
+
+    const onListening = () => {
+      server.removeListener('error', onError);
+      resolve(server);
+    };
+
+    server.once('error', onError);
+    server.once('listening', onListening);
   });
 }
 
+async function start() {
+  await runMigrations();
+  await ensureSeedData();
+
+  // PORT_STRICT keeps the configured port or nothing at all.
+  const attempts = env.portStrict ? 0 : env.portSearchLimit;
+  const server = await listen(env.port, attempts);
+  const { port } = server.address();
+
+  console.log(`[backend] Dog-Camper API listening on http://localhost:${port}`);
+  if (port !== env.port) {
+    console.warn(
+      `[backend] Started on ${port} instead of ${env.port}. The frontend reads the API URL from\n` +
+        `          NEXT_PUBLIC_API_URL / API_URL, so point those at port ${port} or it will keep\n` +
+        `          calling ${env.port}.`,
+    );
+  }
+}
+
 start().catch((err) => {
-  console.error('[backend] Startup failed:', err);
+  console.error('[backend] Startup failed:', err.message);
   process.exit(1);
 });
