@@ -325,6 +325,10 @@ export default function AdminPage() {
         const data = await res.json().catch(() => ({}));
         setErrorMsg(data.error || 'Fehler beim Speichern.');
       }
+    } catch {
+      setErrorMsg(
+        `Verbindung zum Backend (${getApiBase()}) fehlgeschlagen. Bitte prüfe, ob der Backend-Server läuft.`,
+      );
     } finally {
       setSaving(false);
     }
@@ -347,6 +351,10 @@ export default function AdminPage() {
       } else {
         setErrorMsg('Version konnte nicht wiederhergestellt werden.');
       }
+    } catch {
+      setErrorMsg(
+        `Verbindung zum Backend (${getApiBase()}) fehlgeschlagen. Bitte prüfe, ob der Backend-Server läuft.`,
+      );
     } finally {
       setSaving(false);
     }
