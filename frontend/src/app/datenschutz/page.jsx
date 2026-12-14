@@ -10,8 +10,8 @@ export const metadata = {
   },
 };
 
-export default function DatenschutzPage() {
-  const { company } = getSiteData().content;
+export default async function DatenschutzPage() {
+  const { company } = (await getSiteData()).content;
   return (
     <main className="min-h-screen bg-[#FFFFFF] py-16 sm:py-24 px-4 sm:px-6 lg:px-10">
       <div className="max-w-3xl mx-auto">
