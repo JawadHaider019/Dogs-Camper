@@ -66,6 +66,10 @@ const SECTION_EDITORS = {
       { key: 'stationImage', label: 'Dog-Camper-Station-Bild', type: 'image' },
     ],
   },
+  fleet: {
+    label: 'Fahrzeuge verwalten',
+    fields: [],
+  },
   about: {
     label: 'Über uns',
     fields: [
@@ -640,7 +644,7 @@ export default function AdminPage() {
                       {[
                         { id: 'hero', label: 'Hero', el: <HeroSection adminPreview />, edit: 'hero' },
                         { id: 'philosophy', label: 'Willkommen & Abverkauf', el: <PhilosophySection />, edit: 'philosophy' },
-                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview onSelectVehicle={() => setActiveTab('vehicles')} />, tab: 'vehicles' },
+                        { id: 'fleet', label: 'Fahrzeuge', el: <FleetSection adminPreview />, edit: 'fleet' },
                         { id: 'availability', label: 'Verfügbarkeit', el: <AvailabilityWidgetSection /> },
                         { id: 'about', label: 'Über uns', el: <AboutSection />, edit: 'about' },
                         { id: 'addons', label: 'Zusatzpakete', el: <AddonsSection />, edit: 'addons' },
@@ -676,7 +680,7 @@ export default function AdminPage() {
                   {/* Slide-out Section Edit Drawer */}
                   {editingSectionId && SECTION_EDITORS[editingSectionId] && (
                     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-                      <div className="w-full max-w-md bg-white h-full shadow-2xl border-l border-[#A09048]/40 flex flex-col justify-between overflow-y-auto">
+                      <div className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-[#A09048]/40 flex flex-col justify-between overflow-y-auto">
                         <div className="p-6 space-y-5">
                           <div className="flex items-center justify-between border-b border-[#F4F2E6] pb-4">
                             <h3 className="font-spartan font-extrabold uppercase text-lg text-[#384808] m-0">
@@ -767,6 +771,283 @@ export default function AdminPage() {
                                 )}
                               </div>
                             ))}
+
+                            {/* Inline Vehicles Editor inside Seiteninhalte Drawer */}
+                            {editingSectionId === 'fleet' && (
+                              <div className="space-y-4">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCms({
+                                      ...cms,
+                                      vehicles: [
+                                        ...cms.vehicles,
+                                        {
+                                          id: `fahrzeug-${Date.now()}`,
+                                          shortTitle: 'Neues Fahrzeug',
+                                          title: 'Dog-Camper Neues Modell',
+                                          subtitle: 'Kompakt & hundefreundlich',
+                                          badge: 'Neu • Klasse B',
+                                          license: 'Klasse B (3,5 t)',
+                                          sleeps: '2 Personen & Hund',
+                                          pricePerNight: '149,- €',
+                                          minDays: 'ab 7 Tage',
+                                          bookingWidgetUrl: '',
+                                          calendarSummary: 'Voll ausgestatteter Dog-Camper.',
+                                          introHeading: 'Highlights',
+                                          introText: 'Beschreibung des neuen Fahrzeugs.',
+                                          coreSpecs: ['Platz für 2 Personen & Hund'],
+                                          comfortHeading: 'Komfort',
+                                          comfortItems: ['Markise', 'Küche komplett'],
+                                          dogEquipment: ['Trinknapf & Fressnapf'],
+                                          importantNote: '',
+                                          tags: ['Hund kostenlos'],
+                                          images: ['/images/philosophy-dogs.webp'],
+                                          visible: true,
+                                        },
+                                      ],
+                                    })
+                                  }
+                                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#384808] text-white font-spartan font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                                >
+                                  <Plus className="w-4 h-4" />
+                                  <span>Neues Fahrzeug hinzufügen</span>
+                                </button>
+
+                                {cms.vehicles.map((v, idx) => (
+                                  <div
+                                    key={v.id}
+                                    className={`border p-4 space-y-3 ${
+                                      v.visible === false
+                                        ? 'border-amber-400 bg-amber-50/40 opacity-75'
+                                        : 'border-[#A09048]/35 bg-[#F4F2E6]/35'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <strong className="font-spartan text-sm text-[#384808]">
+                                        #{idx + 1} {v.title}
+                                      </strong>
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setCms({
+                                              ...cms,
+                                              vehicles: moveItem(cms.vehicles, idx, -1),
+                                            })
+                                          }
+                                          disabled={idx === 0}
+                                          className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                        >
+                                          <ArrowUp className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setCms({
+                                              ...cms,
+                                              vehicles: moveItem(cms.vehicles, idx, 1),
+                                            })
+                                          }
+                                          disabled={idx === cms.vehicles.length - 1}
+                                          className="p-1 bg-white border border-[#A09048]/35 disabled:opacity-40 cursor-pointer"
+                                        >
+                                          <ArrowDown className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const updated = [...cms.vehicles];
+                                            updated[idx] = { ...v, visible: v.visible === false };
+                                            setCms({ ...cms, vehicles: updated });
+                                          }}
+                                          className="px-2 py-1 bg-white border border-[#A09048]/40 text-[11px] font-spartan font-bold uppercase cursor-pointer"
+                                        >
+                                          {v.visible === false ? 'Anzeigen' : 'Verbergen'}
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <input
+                                      type="text"
+                                      placeholder="Titel"
+                                      value={v.title}
+                                      onChange={(e) => {
+                                        const updated = [...cms.vehicles];
+                                        updated[idx] = { ...v, title: e.target.value };
+                                        setCms({ ...cms, vehicles: updated });
+                                      }}
+                                      className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                    />
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <input
+                                        type="text"
+                                        placeholder="Preis / Tag"
+                                        value={v.pricePerNight}
+                                        onChange={(e) => {
+                                          const updated = [...cms.vehicles];
+                                          updated[idx] = { ...v, pricePerNight: e.target.value };
+                                          setCms({ ...cms, vehicles: updated });
+                                        }}
+                                        className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <input
+                                        type="text"
+                                        placeholder="Führerschein"
+                                        value={v.license}
+                                        onChange={(e) => {
+                                          const updated = [...cms.vehicles];
+                                          updated[idx] = { ...v, license: e.target.value };
+                                          setCms({ ...cms, vehicles: updated });
+                                        }}
+                                        className="h-9 px-2.5 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+                                    <input
+                                      type="url"
+                                      placeholder="Smarlps Widget URL"
+                                      value={v.bookingWidgetUrl}
+                                      onChange={(e) => {
+                                        const updated = [...cms.vehicles];
+                                        updated[idx] = { ...v, bookingWidgetUrl: e.target.value };
+                                        setCms({ ...cms, vehicles: updated });
+                                      }}
+                                      className="w-full h-9 px-2.5 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                    />
+                                    <div className="flex gap-2">
+                                      <textarea
+                                        rows={2}
+                                        value={(v.images || []).join('\n')}
+                                        onChange={(e) => {
+                                          const updated = [...cms.vehicles];
+                                          updated[idx] = {
+                                            ...v,
+                                            images: e.target.value
+                                              .split('\n')
+                                              .map((s) => s.trim())
+                                              .filter(Boolean),
+                                          };
+                                          setCms({ ...cms, vehicles: updated });
+                                        }}
+                                        className="flex-1 p-2 bg-white border border-[#A09048]/35 text-[11px] font-mono"
+                                      />
+                                      <label className="inline-flex items-center gap-1 px-3 bg-[#384808] text-white text-[11px] font-spartan font-bold uppercase cursor-pointer self-start py-2">
+                                        <Upload className="w-3 h-3" />
+                                        <span>Foto</span>
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            const f = e.target.files?.[0];
+                                            uploadImageFile(f, (url) => {
+                                              const updated = [...cms.vehicles];
+                                              updated[idx] = {
+                                                ...v,
+                                                images: [...(v.images || []), url],
+                                              };
+                                              setCms({ ...cms, vehicles: updated });
+                                            });
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Inline Reviews Editor inside Seiteninhalte Drawer */}
+                            {editingSectionId === 'testimonials' && (
+                              <div className="space-y-4 pt-3 border-t border-[#F4F2E6]">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-spartan font-extrabold text-xs uppercase text-[#384808]">
+                                    Kundenstimmen ({(cms.reviews || []).length})
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCms({
+                                        ...cms,
+                                        reviews: [
+                                          {
+                                            id: `review-${Date.now()}`,
+                                            quote: 'Ein wunderbarer Urlaub mit Hund!',
+                                            author: 'Vorname N.',
+                                            meta: 'mit Hund • Traumreise',
+                                            image: '/images/live/testi-1.webp',
+                                          },
+                                          ...(cms.reviews || []),
+                                        ],
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#384808] text-white font-spartan font-bold text-[11px] uppercase cursor-pointer"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Hinzufügen</span>
+                                  </button>
+                                </div>
+
+                                {(cms.reviews || []).map((rev, idx) => (
+                                  <div
+                                    key={rev.id || idx}
+                                    className="border border-[#A09048]/35 bg-[#F4F2E6]/35 p-3 space-y-2"
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <span className="font-spartan font-bold text-xs text-[#889028]">
+                                        #{idx + 1}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCms({
+                                            ...cms,
+                                            reviews: cms.reviews.filter((_, i) => i !== idx),
+                                          })
+                                        }
+                                        className="text-xs font-bold text-red-700 bg-transparent border-0 cursor-pointer"
+                                      >
+                                        Entfernen
+                                      </button>
+                                    </div>
+                                    <textarea
+                                      rows={3}
+                                      value={rev.quote}
+                                      onChange={(e) => {
+                                        const next = [...cms.reviews];
+                                        next[idx] = { ...rev, quote: e.target.value };
+                                        setCms({ ...cms, reviews: next });
+                                      }}
+                                      className="w-full p-2 bg-white border border-[#A09048]/35 text-xs"
+                                    />
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <input
+                                        type="text"
+                                        placeholder="Autor"
+                                        value={rev.author}
+                                        onChange={(e) => {
+                                          const next = [...cms.reviews];
+                                          next[idx] = { ...rev, author: e.target.value };
+                                          setCms({ ...cms, reviews: next });
+                                        }}
+                                        className="h-8 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                      <input
+                                        type="text"
+                                        placeholder="Untertitel"
+                                        value={rev.meta || ''}
+                                        onChange={(e) => {
+                                          const next = [...cms.reviews];
+                                          next[idx] = { ...rev, meta: e.target.value };
+                                          setCms({ ...cms, reviews: next });
+                                        }}
+                                        className="h-8 px-2 bg-white border border-[#A09048]/35 text-xs"
+                                      />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
 
