@@ -4,6 +4,12 @@ import { RENTAL_OVERVIEW_WIDGET_URL, pricingPageData, vehiclePagesData } from '@
 const pick = (value, fallback) =>
   typeof value === 'string' && value.trim() ? value : fallback;
 
+const isLegacyWpUrl = (val) =>
+  typeof val === 'string' && /dog-camper\.de\/wp-content\//i.test(val);
+
+const pickSafeImg = (value, fallback) =>
+  typeof value === 'string' && value.trim() && !isLegacyWpUrl(value) ? value : fallback;
+
 const pickJson = (value, fallback) => {
   if (!value) return fallback;
   if (typeof value === 'object') return value;
@@ -288,7 +294,7 @@ export function mergeSiteData(cms) {
                 license: pick(v.license, base.license || ''),
                 sleeps: pick(v.sleeps, base.sleeps || ''),
                 dogs: pick(v.dogs, base.dogs || 'Hund kostenlos'),
-                image: pick(
+                image: pickSafeImg(
                   v.image || (Array.isArray(v.images) ? v.images[0] : ''),
                   base.image || '/images/philosophy-dogs.webp',
                 ),
@@ -368,13 +374,37 @@ export function mergeSiteData(cms) {
     },
   };
 
-  const vehiclePages = (cmsVehicles.length ? cmsVehicles : vehiclePagesData).filter(
-    (v) => v && v.visible !== false,
-  );
+  const vehiclePages = (cmsVehicles.length ? cmsVehicles : vehiclePagesData)
+    .filter((v) => v && v.visible !== false)
+    .map((v) => {
+      const base = staticContent.fleet.vehicles.find((fv) => fv.id === v.id) || {};
+      const cleanImgs = (Array.isArray(v.images) ? v.images : []).filter(
+        (img) => img && !isLegacyWpUrl(img),
+      );
+      const fallbackImg = pickSafeImg(v.image, base.image || '/images/philosophy-dogs.webp');
+      return {
+        ...v,
+        images: cleanImgs.length ? cleanImgs : [fallbackImg],
+      };
+    });
+
+  const seasonFallbacks = {
+    fruehjahr: '/images/live/einzelbetten-1.webp',
+    sommer: '/images/live/action-cross.webp',
+    herbst: '/images/live/crossover.webp',
+    winter: '/images/live/wohnwagen-2.webp',
+  };
+  const rawSeasons = Array.isArray(cms.pricing?.seasons) && cms.pricing.seasons.length
+    ? cms.pricing.seasons
+    : pricingPageData.seasons;
 
   const pricing = {
     ...pricingPageData,
     ...(cms.pricing || {}),
+    seasons: rawSeasons.map((s) => ({
+      ...s,
+      image: pickSafeImg(s.image, seasonFallbacks[s.id] || '/images/live/einzelbetten-1.webp'),
+    })),
     conditions:
       Array.isArray(cms.pricing?.conditions) && cms.pricing.conditions.length
         ? cms.pricing.conditions
