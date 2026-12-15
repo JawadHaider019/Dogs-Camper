@@ -221,7 +221,7 @@ const INITIAL_VEHICLES = [
     images: [
       'https://dog-camper.de/wp-content/uploads/2026/09/action-cross-am-See.jpeg',
       'https://dog-camper.de/wp-content/uploads/2026/09/Action-Cross-sitzen--scaled-1920x1920.jpeg',
-      '/images/live/fellnasenposing.jpg',
+      '/images/live/fellnasenposing.webp',
       'https://dog-camper.de/wp-content/uploads/2026/09/Action-Cross-Wohnraum-scaled-1920x1920.jpeg',
     ],
     visible: true,
@@ -405,7 +405,7 @@ const INITIAL_BLOG_POSTS = [
     date: '2026-12-01',
     excerpt:
       'Worauf Ihr bei der ersten Wohnmobil-Tour mit Eurem Vierbeiner achten solltet — von der Sicherung während der Fahrt bis zum passenden Stellplatz.',
-    coverImage: '/images/philosophy-dogs.jpg',
+    coverImage: '/images/philosophy-dogs.webp',
     content:
       'Ein Urlaub im Wohnmobil bedeutet Freiheit pur — besonders, wenn der Hund einfach mitreisen darf.\n\n## Sicherheit während der Fahrt\n\nIn jedem unserer Dog-Camper ist eine passende Sicherungsangel und ein Gurtschloss-Adapter serienmäßig an Bord. So reist Euer Hund sicher und entspannt mit.\n\n## Alles Wichtige bereits eingepackt\n\nTrinknapf, Fressnapf, Hundeapotheke, Zeckenzange, Kotbeutel und Handtuch warten schon im Fahrzeug auf Euch — einfach einsteigen und losfahren.',
     published: true,
@@ -416,7 +416,7 @@ const INITIAL_BLOG_POSTS = [
     date: '2026-11-18',
     excerpt:
       'Kompakter Reisewohnwagen mit Fußbodenerwärmung oder kraftvoller Hymer ML-T 570 Allrad — unsere Highlights für die Saison 2027.',
-    coverImage: '/images/live/action-cross.jpg',
+    coverImage: '/images/live/action-cross.webp',
     content:
       'Für die kommende Reisesaison erweitern wir unsere Flotte um spannende Möglichkeiten für Aktivurlauber mit Hund.\n\n## Der Dog-Camper Action Cross\n\nMit 590 cm Länge und max. 1.500 kg Gesamtgewicht bleibt der Action Cross kompakt und wendig. Elektrische Fußbodenerwärmung, Backofen, Dusche und Smart-TV sorgen für maximalen Komfort.\n\n## Hymer ML-T 570 Crossover Allrad\n\n190 PS, Automatik und echte Autarkie — ideal für alle, die auch abseits der klassischen Routen unterwegs sein möchten.',
     published: true,
