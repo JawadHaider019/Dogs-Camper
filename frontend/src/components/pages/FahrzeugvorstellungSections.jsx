@@ -305,8 +305,7 @@ function VehicleShowcaseCard({ vehicle, index, onInquire, onOpenLightbox }) {
                 src={vehicle.bookingWidgetUrl}
                 title={`Kalender ${vehicle.title}`}
                 loading="lazy"
-                scrolling="no"
-                className="w-full h-[2600px] sm:h-[2200px] lg:h-[1850px] border-0 bg-white block overflow-hidden"
+                className="w-full h-[2900px] sm:h-[2500px] lg:h-[2250px] border-0 bg-white block"
               />
             </div>
           )}

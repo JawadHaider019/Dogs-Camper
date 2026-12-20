@@ -50,8 +50,7 @@ export function AvailabilityWidgetSection() {
             src={widgetUrl}
             title="Fahrzeug finden — Gesamtübersicht Verfügbarkeit Dog-Camper"
             loading="lazy"
-            scrolling="no"
-            className="w-full h-[1850px] sm:h-[1250px] lg:h-[1050px] border-0 bg-white block"
+            className="w-full h-[2100px] sm:h-[1500px] lg:h-[1300px] border-0 bg-white block"
           />
         </motion.div>
 

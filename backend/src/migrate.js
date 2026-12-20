@@ -140,6 +140,28 @@ const MIGRATIONS = [
         ADD CONSTRAINT admin_users_role_check CHECK (role IN ('admin', 'editor'));
     `,
   },
+  {
+    version: '005_inquiries',
+    sql: `
+      CREATE TABLE IF NOT EXISTS inquiries (
+        id          bigserial PRIMARY KEY,
+        vehicle     text        NOT NULL DEFAULT '',
+        date_from   text        NOT NULL DEFAULT '',
+        date_to     text        NOT NULL DEFAULT '',
+        dogs        text        NOT NULL DEFAULT '',
+        name        text        NOT NULL,
+        email       text        NOT NULL,
+        phone       text        NOT NULL DEFAULT '',
+        notes       text        NOT NULL DEFAULT '',
+        status      text        NOT NULL DEFAULT 'new',
+        email_sent  boolean     NOT NULL DEFAULT false,
+        email_error text        NOT NULL DEFAULT '',
+        ip          text        NOT NULL DEFAULT '',
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS inquiries_created_idx ON inquiries (created_at DESC);
+    `,
+  },
 ];
 
 async function appliedVersions(client) {

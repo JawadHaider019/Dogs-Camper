@@ -21,6 +21,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Mail,
   MessageSquareQuote,
   Plus,
   RotateCcw,
@@ -331,6 +332,7 @@ export default function AdminPage() {
   }, []);
 
   const [users, setUsers] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
   const [newUser, setNewUser] = useState({ email: '', password: '', role: 'editor' });
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -352,16 +354,21 @@ export default function AdminPage() {
 
   const loadAdminData = useCallback(async () => {
     const base = getApiBase();
-    const [cmsRes, ovRes, upRes] = await Promise.all([
+    const [cmsRes, ovRes, upRes, inqRes] = await Promise.all([
       fetch(`${base}/api/cms`, { credentials: 'include' }),
       fetch(`${base}/api/admin/overview`, { credentials: 'include' }),
       fetch(`${base}/api/uploads`, { credentials: 'include' }),
+      fetch(`${base}/api/admin/inquiries`, { credentials: 'include' }),
     ]);
     if (cmsRes.ok) setCms(await cmsRes.json());
     if (ovRes.ok) setOverview(await ovRes.json());
     if (upRes.ok) {
       const upJson = await upRes.json();
       setUploads(upJson.items || []);
+    }
+    if (inqRes.ok) {
+      const inqJson = await inqRes.json();
+      setInquiries(inqJson.inquiries || []);
     }
   }, []);
 
@@ -811,6 +818,7 @@ export default function AdminPage() {
 
   const tabs = [
     { id: 'dashboard', label: 'Übersicht', Icon: LayoutDashboard, roles: ['admin'] },
+    { id: 'inquiries', label: `Anfragen (${inquiries.filter((i) => i.status === 'new').length})`, Icon: Mail, roles: ['admin'] },
     { id: 'texts', label: 'Seiteninhalte', Icon: FileEdit, roles: ['admin'] },
     { id: 'blog', label: 'Ratgeber', Icon: BookOpen, roles: ['admin', 'editor'] },
     { id: 'users', label: 'Zugänge', Icon: Users, roles: ['admin'] },
@@ -3463,6 +3471,139 @@ export default function AdminPage() {
                       </button>
                     </form>
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'inquiries' && isAdmin && (
+                <div className="space-y-4">
+                  <div className="bg-white border border-[#A09048]/35 p-6 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-spartan font-extrabold uppercase text-xl text-[#384808] m-0">
+                        Eingegangene Mietanfragen ({inquiries.length})
+                      </h2>
+                      <p className="text-xs text-[#585828] m-0 mt-1">
+                        Alle unverbindlichen Mietanfragen über das Website-Formular (E-Mail-Weiterleitung an{' '}
+                        {content.company?.email || 'mietmich@dog-camper.de'}).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadAdminData}
+                      className="px-4 py-2 bg-[#F4F2E6] hover:bg-[#A09048]/30 border border-[#A09048]/40 text-[#384808] font-spartan font-bold text-xs uppercase cursor-pointer"
+                    >
+                      Aktualisieren
+                    </button>
+                  </div>
+
+                  {inquiries.length === 0 ? (
+                    <div className="bg-white border border-[#A09048]/35 p-8 text-center text-sm text-[#585828]">
+                      Noch keine Mietanfragen gespeichert.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {inquiries.map((inq) => (
+                        <div
+                          key={inq.id}
+                          className="bg-white border border-[#A09048]/35 p-5 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F4F2E6] pb-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-spartan font-extrabold text-base text-[#384808]">
+                                  #{inq.id} • {inq.name}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 text-[11px] font-spartan font-bold uppercase ${
+                                    inq.email_sent
+                                      ? 'bg-[#384808]/10 text-[#384808]'
+                                      : 'bg-amber-100 text-amber-900'
+                                  }`}
+                                >
+                                  {inq.email_sent ? 'E-Mail zugestellt' : `E-Mail offen${inq.email_error ? `: ${inq.email_error}` : ''}`}
+                                </span>
+                              </div>
+                              <div className="text-xs text-[#585828] mt-1">
+                                {new Date(inq.created_at).toLocaleString('de-DE')} •{' '}
+                                <a href={`mailto:${inq.email}`} className="text-[#384808] underline">
+                                  {inq.email}
+                                </a>
+                                {inq.phone ? ` • Tel: ${inq.phone}` : ''}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <select
+                                value={inq.status || 'new'}
+                                onChange={async (e) => {
+                                  const nextStatus = e.target.value;
+                                  const res = await fetch(`${getApiBase()}/api/admin/inquiries/${inq.id}`, {
+                                    method: 'PATCH',
+                                    credentials: 'include',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ status: nextStatus }),
+                                  });
+                                  if (res.ok) {
+                                    setInquiries((prev) =>
+                                      prev.map((x) => (x.id === inq.id ? { ...x, status: nextStatus } : x)),
+                                    );
+                                    showToast('Status aktualisiert');
+                                  } else {
+                                    showToast('Fehler beim Aktualisieren', 'error');
+                                  }
+                                }}
+                                className="h-9 px-2.5 bg-[#F4F2E6] border border-[#A09048]/40 text-xs font-spartan font-bold text-[#384808]"
+                              >
+                                <option value="new">Neu</option>
+                                <option value="in_progress">In Bearbeitung</option>
+                                <option value="done">Erledigt</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  confirmAction({
+                                    title: 'Anfrage löschen?',
+                                    message: `Möchtest du die Anfrage #${inq.id} von ${inq.name} wirklich löschen?`,
+                                    confirmLabel: 'Löschen',
+                                    onConfirm: async () => {
+                                      const res = await fetch(`${getApiBase()}/api/admin/inquiries/${inq.id}`, {
+                                        method: 'DELETE',
+                                        credentials: 'include',
+                                      });
+                                      if (res.ok) {
+                                        setInquiries((prev) => prev.filter((x) => x.id !== inq.id));
+                                        showToast('Anfrage gelöscht');
+                                      }
+                                    },
+                                  })
+                                }
+                                className="p-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 cursor-pointer"
+                                title="Anfrage löschen"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#384808]">
+                            <div>
+                              <strong>Fahrzeug:</strong> {inq.vehicle || '-'}
+                            </div>
+                            <div>
+                              <strong>Zeitraum:</strong> {inq.date_from || 'flexibel'} bis {inq.date_to || 'flexibel'}
+                            </div>
+                            <div>
+                              <strong>Hunde:</strong> {inq.dogs || '-'}
+                            </div>
+                          </div>
+                          {inq.notes && (
+                            <p className="text-xs text-[#585828] bg-[#F4F2E6]/60 p-3 m-0 whitespace-pre-wrap">
+                              {inq.notes}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </>

@@ -87,8 +87,7 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
             <iframe
               src={overviewUrl}
               title="Gesamtübersicht Verfügbarkeit Dog-Camper"
-              scrolling="no"
-              className="w-full h-[1850px] sm:h-[1250px] lg:h-[1050px] border-0 bg-white block overflow-hidden"
+              className="w-full h-[2100px] sm:h-[1500px] lg:h-[1300px] border-0 bg-white block"
             />
           </div>
         </div>
@@ -211,8 +210,7 @@ export function VerfuegbarkeitSections({ onOpenInquiry, adminPreview = false, on
                       src={vehicle.bookingWidgetUrl}
                       title={`Verfügbarkeitskalender ${vehicle.title}`}
                       loading="lazy"
-                      scrolling="no"
-                      className="w-full h-[2600px] sm:h-[2200px] lg:h-[1850px] border-0 bg-white block overflow-hidden"
+                      className="w-full h-[2900px] sm:h-[2500px] lg:h-[2250px] border-0 bg-white block"
                     />
                   ) : (
                     <div className="p-4 bg-[#F4F2E6]/45 border border-dashed border-[#A09048]/45 text-xs font-mono text-[#585828]">

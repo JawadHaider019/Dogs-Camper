@@ -8,6 +8,7 @@ import { env } from './env.js';
 import { query, withTransaction } from './db.js';
 import { runMigrations } from './migrate.js';
 import { ensureSeedData } from './seed.js';
+import { sendInquiryEmail } from './email.js';
 import {
   COOKIE_NAME,
   ROLES,
@@ -606,6 +607,154 @@ app.get('/api/uploads/:filename', async (req, res) => {
     return res.send(rows[0].bytes);
   } catch {
     return res.status(500).end();
+  }
+});
+
+// ---- Rental Inquiries ----
+const inquiryAttempts = new Map();
+function isInquiryRateLimited(ip) {
+  const now = Date.now();
+  const entry = inquiryAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    inquiryAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 10;
+}
+
+app.post('/api/inquiries', async (req, res) => {
+  try {
+    const ip = req.ip || 'unknown';
+    if (isInquiryRateLimited(ip)) {
+      return res.status(429).json({
+        error: 'Zu viele Anfragen in kurzer Zeit. Bitte versuchen Sie es in 15 Minuten erneut.',
+      });
+    }
+
+    const vehicle = String(req.body?.vehicle || '').trim().slice(0, 200);
+    const dateFrom = String(req.body?.dateFrom || '').trim().slice(0, 40);
+    const dateTo = String(req.body?.dateTo || '').trim().slice(0, 40);
+    const dogs = String(req.body?.dogs || '').trim().slice(0, 60);
+    const name = String(req.body?.name || '').trim().slice(0, 120);
+    const email = String(req.body?.email || '').trim().slice(0, 160);
+    const phone = String(req.body?.phone || '').trim().slice(0, 60);
+    const notes = String(req.body?.notes || '').trim().slice(0, 3000);
+
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        error: 'Bitte geben Sie Ihren Namen und eine gültige E-Mail-Adresse an.',
+      });
+    }
+
+    let companyEmail = 'mietmich@dog-camper.de';
+    try {
+      const { rows: textRows } = await query(
+        "SELECT value FROM site_texts WHERE key = 'company'",
+      );
+      if (textRows[0]?.value) {
+        const parsed = JSON.parse(textRows[0].value);
+        if (parsed?.email) companyEmail = String(parsed.email).trim();
+      }
+    } catch {
+      // Fallback to default email
+    }
+
+    const { rows } = await query(
+      `INSERT INTO inquiries (vehicle, date_from, date_to, dogs, name, email, phone, notes, ip)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, created_at`,
+      [vehicle, dateFrom, dateTo, dogs, name, email, phone, notes, ip],
+    );
+    const inquiry = rows[0];
+
+    const emailResult = await sendInquiryEmail({
+      toEmail: companyEmail,
+      vehicle,
+      dateFrom,
+      dateTo,
+      dogs,
+      name,
+      email,
+      phone,
+      notes,
+      inquiryId: inquiry.id,
+    });
+
+    await query(
+      'UPDATE inquiries SET email_sent = $1, email_error = $2 WHERE id = $3',
+      [Boolean(emailResult.sent), emailResult.error || '', inquiry.id],
+    );
+
+    await query(
+      `INSERT INTO audit_log (action, actor, details)
+       VALUES ('inquiry_created', $1, $2::jsonb)`,
+      [
+        email,
+        JSON.stringify({
+          inquiryId: inquiry.id,
+          vehicle,
+          emailSent: Boolean(emailResult.sent),
+        }),
+      ],
+    ).catch(() => {});
+
+    return res.status(201).json({
+      ok: true,
+      id: inquiry.id,
+      emailSent: Boolean(emailResult.sent),
+    });
+  } catch (err) {
+    console.error('[inquiries:post]', err);
+    return res.status(500).json({ error: 'Anfrage konnte nicht gespeichert werden.' });
+  }
+});
+
+app.get('/api/admin/inquiries', requireAuth, async (_req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, vehicle, date_from, date_to, dogs, name, email, phone, notes, status, email_sent, email_error, created_at
+       FROM inquiries
+       ORDER BY created_at DESC
+       LIMIT 200`,
+    );
+    res.json({ inquiries: rows });
+  } catch (err) {
+    console.error('[inquiries:list]', err);
+    res.status(500).json({ error: 'Anfragen konnten nicht geladen werden.' });
+  }
+});
+
+app.patch('/api/admin/inquiries/:id', requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const status = String(req.body?.status || '').trim();
+    if (!Number.isInteger(id) || id <= 0 || !['new', 'in_progress', 'done'].includes(status)) {
+      return res.status(400).json({ error: 'Ungültige Anfrage oder Status.' });
+    }
+    const { rows } = await query(
+      'UPDATE inquiries SET status = $1 WHERE id = $2 RETURNING id, status',
+      [status, id],
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Anfrage nicht gefunden.' });
+    return res.json({ ok: true, inquiry: rows[0] });
+  } catch (err) {
+    console.error('[inquiries:patch]', err);
+    return res.status(500).json({ error: 'Status konnte nicht aktualisiert werden.' });
+  }
+});
+
+app.delete('/api/admin/inquiries/:id', requireRole('admin'), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Ungültige ID.' });
+    }
+    await query('DELETE FROM inquiries WHERE id = $1', [id]);
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[inquiries:delete]', err);
+    return res.status(500).json({ error: 'Löschen fehlgeschlagen.' });
   }
 });
 

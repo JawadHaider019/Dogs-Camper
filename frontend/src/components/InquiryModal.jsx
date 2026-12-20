@@ -24,6 +24,8 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (initialVehicle) setVehicle(initialVehicle);
@@ -41,6 +43,8 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
   useEffect(() => {
     if (!isOpen) return;
     setSubmitted(false);
+    setSubmitting(false);
+    setSubmitError('');
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -48,21 +52,36 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Mietanfrage Dog-Camper: ${vehicle}`);
-    const body = encodeURIComponent(
-      `Hallo Dog-Camper Team,\n\nich möchte gerne unverbindlich anfragen:\n\n` +
-        `• Fahrzeug: ${vehicle}\n` +
-        `• Reisezeitraum: ${dateFrom || 'noch flexibel'} bis ${dateTo || 'noch flexibel'}\n` +
-        `• Hunde: ${dogs}\n` +
-        `• Name: ${name}\n` +
-        `• E-Mail: ${email}\n` +
-        `• Telefon: ${phone}\n` +
-        `• Anmerkungen: ${notes || '-'}\n`
-    );
-    setSubmitted(true);
-    window.location.href = `mailto:${siteContent.company.email}?subject=${subject}&body=${body}`;
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicle,
+          dateFrom,
+          dateTo,
+          dogs,
+          name,
+          email,
+          phone,
+          notes,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Anfrage konnte nicht gesendet werden.');
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err?.message || 'Anfrage konnte nicht gesendet werden.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -143,12 +162,13 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
                   <CheckCircle2 className="w-11 h-11 text-[#384808] mx-auto" />
                 </motion.span>
                 <h3 className="font-spartan font-extrabold text-xl text-[#384808]">
-                  Anfrage vorbereitet
+                  Anfrage gesendet
                 </h3>
                 <p className="text-sm text-[#585828]">
-                  Ihr E-Mail-Programm wurde mit Ihrer Anfrage an{' '}
-                  <strong>{siteContent.company.email}</strong> geöffnet. Alternativ erreichen Sie
-                  uns direkt unter <strong>{siteContent.company.phoneDisplay}</strong>.
+                  Vielen Dank! Ihre unverbindliche Mietanfrage wurde direkt an{' '}
+                  <strong>{siteContent.company.email}</strong> übermittelt. Wir melden uns schnellstmöglich
+                  bei Ihnen. Bei Rückfragen erreichen Sie uns auch telefonisch unter{' '}
+                  <strong>{siteContent.company.phoneDisplay}</strong>.
                 </p>
                 <button
                   type="button"
@@ -277,9 +297,19 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
                   />
                 </div>
 
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+                    {submitError}
+                  </div>
+                )}
+
                 <div className="pt-2 flex justify-end">
-                  <button type="submit" className="tech-cta-primary w-full sm:w-auto justify-between">
-                    <span>Anfrage absenden</span>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="tech-cta-primary w-full sm:w-auto justify-between disabled:opacity-60"
+                  >
+                    <span>{submitting ? 'Wird gesendet…' : 'Anfrage absenden'}</span>
                     <span className="tech-ci">
                       <ArrowRight className="w-4 h-4" />
                     </span>
