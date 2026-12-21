@@ -23,6 +23,7 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [website, setWebsite] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -70,6 +71,7 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
           email,
           phone,
           notes,
+          website,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -165,10 +167,9 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
                   Anfrage gesendet
                 </h3>
                 <p className="text-sm text-[#585828]">
-                  Vielen Dank! Ihre unverbindliche Mietanfrage wurde direkt an{' '}
-                  <strong>{siteContent.company.email}</strong> übermittelt. Wir melden uns schnellstmöglich
-                  bei Ihnen. Bei Rückfragen erreichen Sie uns auch telefonisch unter{' '}
-                  <strong>{siteContent.company.phoneDisplay}</strong>.
+                  Vielen Dank! Ihre unverbindliche Mietanfrage wurde direkt an unser Team
+                  übermittelt. Wir melden uns schnellstmöglich bei Ihnen. Bei Rückfragen erreichen
+                  Sie uns auch telefonisch unter <strong>{siteContent.company.phoneDisplay}</strong>.
                 </p>
                 <button
                   type="button"
@@ -183,6 +184,18 @@ export function InquiryModal({ isOpen, initialVehicle, initialDraft, onClose }) 
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="inquiry-website">Website</label>
+                  <input
+                    id="inquiry-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-spartan font-bold uppercase tracking-wider text-[#384808] mb-1.5">

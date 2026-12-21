@@ -632,6 +632,11 @@ app.post('/api/inquiries', async (req, res) => {
       });
     }
 
+    // Honeypot check: silently accept bots without storing or emailing
+    if (String(req.body?.website || '').trim()) {
+      return res.status(201).json({ ok: true, id: 0, emailSent: false });
+    }
+
     const vehicle = String(req.body?.vehicle || '').trim().slice(0, 200);
     const dateFrom = String(req.body?.dateFrom || '').trim().slice(0, 40);
     const dateTo = String(req.body?.dateTo || '').trim().slice(0, 40);
@@ -647,7 +652,7 @@ app.post('/api/inquiries', async (req, res) => {
       });
     }
 
-    let companyEmail = 'mietmich@dog-camper.de';
+    let companyEmail = 'info@caravan-vermieter-bund.de';
     try {
       const { rows: textRows } = await query(
         "SELECT value FROM site_texts WHERE key = 'company'",
