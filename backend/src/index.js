@@ -652,7 +652,7 @@ app.post('/api/inquiries', async (req, res) => {
       });
     }
 
-    let companyEmail = 'info@caravan-vermieter-bund.de';
+    let companyEmail = 'mietmich@dog-camper.de';
     try {
       const { rows: textRows } = await query(
         "SELECT value FROM site_texts WHERE key = 'company'",

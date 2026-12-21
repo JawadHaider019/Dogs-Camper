@@ -1,4 +1,4 @@
-const DEFAULT_TO_EMAIL = 'info@caravan-vermieter-bund.de';
+const DEFAULT_TO_EMAIL = 'mietmich@dog-camper.de';
 const DEFAULT_FROM_EMAIL = 'Dog-Camper Mietanfrage <Antwort@caravan-vermieter-bund.de>';
 
 function escapeHtml(str) {
