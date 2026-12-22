@@ -323,10 +323,14 @@ export function mergeSiteData(cms) {
                   base.closingLine || '',
                 ),
                 galleryLabel: pick(v.galleryLabel, base.galleryLabel || 'Innenraum'),
-                galleryUrl: pick(
-                  v.galleryUrl,
-                  base.galleryUrl || 'https://dog-camper.de/fahrzeugvorstellung/',
-                ),
+                galleryUrl: (() => {
+                  const rawUrl = pick(v.galleryUrl, base.galleryUrl || '');
+                  const targetId = v.id || base.id || '';
+                  if (!rawUrl || /^https?:\/\/(www\.)?dog-camper\.de\/fahrzeugvorstellung\/?$/i.test(rawUrl) || /^\/fahrzeugvorstellung\/?$/i.test(rawUrl)) {
+                    return targetId ? `/fahrzeugvorstellung#${targetId}` : '/fahrzeugvorstellung';
+                  }
+                  return rawUrl;
+                })(),
                 ctaLabel: pick(v.ctaLabel, base.ctaLabel || 'Anfragen'),
                 bookingUrl: pick(
                   v.bookingUrl || v.bookingWidgetUrl,

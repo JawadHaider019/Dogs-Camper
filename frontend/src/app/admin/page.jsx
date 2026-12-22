@@ -1905,6 +1905,8 @@ export default function AdminPage() {
                                           sleeps: '2 Personen & Hund',
                                           pricePerNight: '149,- €',
                                           minDays: 'ab 7 Tage',
+                                          galleryLabel: 'Innenraum',
+                                          galleryUrl: `/fahrzeugvorstellung#${newId}`,
                                           bookingWidgetUrl: '',
                                           calendarSummary: 'Voll ausgestatteter Dog-Camper.',
                                           introHeading: 'Highlights',
@@ -1971,7 +1973,7 @@ export default function AdminPage() {
                                       : baseFleet.comfortItems || [];
                                   const valClosing = v.closingLine ?? v.importantNote ?? baseFleet.closingLine ?? '';
                                   const valGalleryLabel = v.galleryLabel ?? baseFleet.galleryLabel ?? 'Innenraum';
-                                  const valGalleryUrl = v.galleryUrl ?? baseFleet.galleryUrl ?? 'https://dog-camper.de/fahrzeugvorstellung/';
+                                  const valGalleryUrl = v.galleryUrl ?? baseFleet.galleryUrl ?? `/fahrzeugvorstellung#${v.id}`;
                                   const valCtaLabel = v.ctaLabel ?? baseFleet.ctaLabel ?? 'Anfragen';
                                   const valBookingUrl = v.bookingUrl ?? v.bookingWidgetUrl ?? baseFleet.bookingUrl ?? '';
                                   const valPrimaryImage = v.image ?? v.images?.[0] ?? baseFleet.image ?? '';

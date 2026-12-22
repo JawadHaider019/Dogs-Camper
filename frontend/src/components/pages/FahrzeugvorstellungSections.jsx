@@ -50,7 +50,7 @@ function VehicleShowcaseCard({ vehicle, index, onInquire, onOpenLightbox }) {
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.7, delay: 0.04, ease: EASE_CINE }}
-      className="bg-white border border-[#A09048]/40 shadow-[0_24px_70px_-28px_rgba(23,32,2,0.18)] grid grid-cols-1 lg:grid-cols-12 items-stretch overflow-hidden"
+      className="scroll-mt-28 bg-white border border-[#A09048]/40 shadow-[0_24px_70px_-28px_rgba(23,32,2,0.18)] grid grid-cols-1 lg:grid-cols-12 items-stretch overflow-hidden"
     >
       {/* Interactive Photo Gallery */}
       <div

@@ -172,7 +172,7 @@ export const siteContent = {
         closingLine: 'Der Dog-Camper Einzelbetten 1 sorgt für noch mehr Komfort – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/0aa1c7d32172441496b7b6e88d7004a1e652b2b7917541aa81b76ac0bd1a7b34',
-        galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
+        galleryUrl: '/fahrzeugvorstellung#einzelbetten-2',
       },
       {
         id: 'einzelbetten-2',
@@ -203,7 +203,7 @@ export const siteContent = {
         closingLine: 'Der Dog-Camper Einzelbetten 2 steht für Komfort & Flexibilität – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/ef619aa2409c483183f680cf2569f3f9c0a9036e0f1e42a1b7964b0f155b53a8',
-        galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
+        galleryUrl: '/fahrzeugvorstellung#einzelbetten-1',
       },
       {
         id: 'wohnwagen',
@@ -234,7 +234,7 @@ export const siteContent = {
         closingLine: 'Dieser Wohnwagen wird ab einer Mietdauer von 14 Tagen angeboten.',
         bookingUrl:
           'https://www.wheeloffice.com/tools/mailer.php?lang=de&tsBeginDate=&tsEndDate=&fewoID=16662&fewoOwnID=5008&perioden=3&f=',
-        galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
+        galleryUrl: '/fahrzeugvorstellung#wohnwagen',
       },
       {
         id: 'crossover',
@@ -267,7 +267,7 @@ export const siteContent = {
           'Unser Crossover bietet mehr, daher verlangt er nach einem „großen“ Führerschein Klasse C1.',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/326599b77acc415ba626fd2066d698e35a8c936559f844ac91f2c5e44acb4ef2',
-        galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
+        galleryUrl: '/fahrzeugvorstellung#crossover',
       },
       {
         id: 'action-cross',
@@ -299,7 +299,7 @@ export const siteContent = {
           'Durch seine kompakte Größe von nur 590 cm komfortabel zu Reisen und vor Ort bequem zu Wohnen.',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/784667e7e75b494aaf74f1f7508d6248abe6997cf0804537bbdd2145202ec97c',
-        galleryUrl: 'https://dog-camper.de/fahrzeugvorstellung/',
+        galleryUrl: '/fahrzeugvorstellung#action-cross',
       },
     ],
     conditionsNote:
