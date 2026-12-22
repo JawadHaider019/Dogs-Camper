@@ -360,6 +360,26 @@ export function FahrzeugvorstellungSections({ onOpenInquiry, adminPreview = fals
   const [lightbox, setLightbox] = useState(null);
 
   useEffect(() => {
+    if (adminPreview || typeof window === 'undefined') return;
+    const scrollToHash = () => {
+      const hash = window.location.hash?.replace(/^#/, '');
+      if (!hash) return;
+      const el = document.getElementById(hash);
+      if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    };
+    const raf = requestAnimationFrame(scrollToHash);
+    const t1 = setTimeout(scrollToHash, 180);
+    const t2 = setTimeout(scrollToHash, 450);
+    window.addEventListener('hashchange', scrollToHash);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      window.removeEventListener('hashchange', scrollToHash);
+    };
+  }, [adminPreview, vehicles.length]);
+
+  useEffect(() => {
     if (!lightbox) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setLightbox(null);

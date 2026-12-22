@@ -172,7 +172,7 @@ export const siteContent = {
         closingLine: 'Der Dog-Camper Einzelbetten 1 sorgt für noch mehr Komfort – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/0aa1c7d32172441496b7b6e88d7004a1e652b2b7917541aa81b76ac0bd1a7b34',
-        galleryUrl: '/fahrzeugvorstellung#einzelbetten-2',
+        galleryUrl: '/fahrzeugvorstellung#einzelbetten-1',
       },
       {
         id: 'einzelbetten-2',
@@ -203,7 +203,7 @@ export const siteContent = {
         closingLine: 'Der Dog-Camper Einzelbetten 2 steht für Komfort & Flexibilität – für Mensch & Hund!',
         bookingUrl:
           'https://portal.smarlps.de/p/booking-widget/ef619aa2409c483183f680cf2569f3f9c0a9036e0f1e42a1b7964b0f155b53a8',
-        galleryUrl: '/fahrzeugvorstellung#einzelbetten-1',
+        galleryUrl: '/fahrzeugvorstellung#einzelbetten-2',
       },
       {
         id: 'wohnwagen',
