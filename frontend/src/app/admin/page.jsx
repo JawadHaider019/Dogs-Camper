@@ -570,7 +570,15 @@ export default function AdminPage() {
       if (res.ok && data.url) {
         onSuccess?.(data.url);
         showToast('Bild verkleinert, als WebP komprimiert & gespeichert!', 'success');
-        loadAdminData();
+        // Refresh only the uploads list — calling loadAdminData() here would
+        // overwrite unsaved cms state (such as newly added gallery slots) with
+        // the old database snapshot.
+        fetch(`${getApiBase()}/api/uploads`, { credentials: 'include' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((upJson) => {
+            if (upJson?.items) setUploads(upJson.items);
+          })
+          .catch(() => {});
       } else {
         showToast(data.error || 'Upload fehlgeschlagen.', 'error');
       }
@@ -2470,6 +2478,7 @@ export default function AdminPage() {
                                                       className="hidden"
                                                       onChange={(e) => {
                                                         const f = e.target.files?.[0];
+                                                        e.target.value = '';
                                                         uploadImageFile(f, (url) => {
                                                           setCms((prev) => {
                                                             const updated = [...(prev.vehicles || [])];
@@ -2478,6 +2487,7 @@ export default function AdminPage() {
                                                             const curExtra = Array.isArray(cur.images)
                                                               ? cur.images.slice(1)
                                                               : [];
+                                                            while (curExtra.length <= eIdx) curExtra.push('');
                                                             curExtra[eIdx] = url;
                                                             updated[idx] = {
                                                               ...cur,
