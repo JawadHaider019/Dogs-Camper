@@ -297,13 +297,14 @@ export function PhilosophySection({ adminPreview = false, onEditPart } = {}) {
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Left Bento Card: Neu ab 2027 + Action Cross Image with Overlay Copy */}
-            <motion.div
+            <motion.a
+              href="/fahrzeugvorstellung#action-cross"
               initial={reduced ? false : { opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}
               transition={{ duration: 0.65, delay: 0, ease: EASE_CINE }}
               whileHover={reduced ? undefined : { y: -6 }}
-              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048]"
+              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048] no-underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A09048] focus-visible:ring-offset-2 focus-visible:ring-offset-[#172002]"
             >
               <motion.div
                 initial={reduced ? false : { scale: 1.15 }}
@@ -360,16 +361,17 @@ export function PhilosophySection({ adminPreview = false, onEditPart } = {}) {
                 />
               )}
               <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#A09048] transition-all duration-500 group-hover:w-full z-30" />
-            </motion.div>
+            </motion.a>
 
             {/* Right Bento Card: Auch in 2027 + Crossover Reisen Image with Overlay Copy */}
-            <motion.div
+            <motion.a
+              href="/fahrzeugvorstellung#crossover"
               initial={reduced ? false : { opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.05 }}
               transition={{ duration: 0.65, delay: 0.12, ease: EASE_CINE }}
               whileHover={reduced ? undefined : { y: -6 }}
-              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048]"
+              className="lg:col-span-6 relative min-h-[360px] sm:min-h-[440px] lg:min-h-[520px] bg-[#172002] border border-[#A09048]/40 flex flex-col justify-end overflow-hidden group shadow-[0_30px_80px_rgba(0,0,0,0.5)] transition-colors duration-300 hover:border-[#A09048] no-underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A09048] focus-visible:ring-offset-2 focus-visible:ring-offset-[#172002]"
             >
               <motion.div
                 initial={reduced ? false : { scale: 1.15 }}
@@ -426,7 +428,7 @@ export function PhilosophySection({ adminPreview = false, onEditPart } = {}) {
                 />
               )}
               <div className="absolute bottom-0 left-0 h-[3px] w-0 bg-[#A09048] transition-all duration-500 group-hover:w-full z-30" />
-            </motion.div>
+            </motion.a>
           </div>
         </div>
       </div>
